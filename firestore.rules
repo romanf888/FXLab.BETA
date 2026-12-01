@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'romanferriere4@gmail.com' ||
+        request.auth.token.email == 'roman.ferriere4@gmail.com'
+      );
+    }
+
+    // Profils utilisateurs : lecture publique, écriture par le propriétaire
+    // (ou mise à jour du compteur d'abonnés par un utilisateur connecté)
+    match /users/{userId} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isSignedIn() && (
+        request.auth.uid == userId ||
+        isAdmin() ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['subscribersCount'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Packs communautaires : lecture publique, édition/suppression par l'auteur ou l'admin
+    // (ou incrément de vues/téléchargements)
+    match /packs/{packId} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        resource.data.authorId == request.auth.uid ||
+        isAdmin() ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['downloads', 'downloadsByDay', 'views', 'viewsByDay'])
+      );
+      allow delete: if isSignedIn() && (resource.data.authorId == request.auth.uid || isAdmin());
+    }
+
+    // Articles officiels : lecture publique, écriture réservée exclusivement à l'administrateur
+    match /articles/{articleId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Wiki communautaire : lecture publique, création et réponses par les utilisateurs connectés
+    match /wiki_discussions/{discId} {
+      allow read: if true;
+      allow create, update: if isSignedIn();
+      allow delete: if isSignedIn() && (resource.data.authorId == request.auth.uid || isAdmin());
+    }
+  }
+}

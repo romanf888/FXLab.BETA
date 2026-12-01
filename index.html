@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FXLab – Bibliothèque de ressources créatives gratuites</title>
+  <meta name="description" content="Élevez vos montages vidéo avec des presets gratuits, effets, transitions, bruitages, musiques et polices." />
+  <meta property="og:title" content="FXLab – Bibliothèque de ressources créatives gratuites" />
+  <meta property="og:description" content="Élevez vos montages vidéo avec des presets gratuits, effets, transitions, sons et polices." />
+  <meta property="og:image" content="pictures/Fxlab.png" />
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* Styles spécifiques SPA & Timeline */
+    .page-view {
+      display: none;
+      animation: fadeInPage 0.25s ease-out;
+    }
+    .page-view.active {
+      display: block;
+    }
+    @keyframes fadeInPage {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Timeline About */
+    .timeline {
+      position: relative;
+      max-width: 960px;
+      margin: 30px auto 40px;
+      padding: 10px 20px;
+    }
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: linear-gradient(180deg, var(--accent), rgba(0, 255, 255, 0.15));
+      transform: translateX(-50%);
+      border-radius: 999px;
+    }
+    .timeline-item {
+      position: relative;
+      width: 50%;
+      padding: 16px 28px;
+      box-sizing: border-box;
+    }
+    .timeline-item::before {
+      content: "";
+      position: absolute;
+      top: 28px;
+      width: 14px;
+      height: 14px;
+      background: var(--accent);
+      border-radius: 50%;
+      border: 3px solid #000;
+      box-shadow: 0 0 12px var(--accent);
+      z-index: 1;
+    }
+    .timeline-item.left {
+      left: 0;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .timeline-item.left::before {
+      right: -7px;
+    }
+    .timeline-item.right {
+      left: 50%;
+      display: flex;
+      justify-content: flex-start;
+    }
+    .timeline-item.right::before {
+      left: -7px;
+    }
+    .timeline-content {
+      width: 100%;
+      max-width: 420px;
+      text-align: left;
+      background: var(--card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      padding: 20px 22px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .timeline-content:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 255, 255, 0.35);
+    }
+    .timeline-date {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--accent);
+      background: rgba(0, 255, 255, 0.1);
+      border: 1px solid rgba(0, 255, 255, 0.25);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .timeline-content h3 {
+      margin: 0 0 8px;
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+    .timeline-content p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+    .timeline-list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.6;
+    }
+    .timeline-list li strong {
+      color: #fff;
+    }
+    .about-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      max-width: 960px;
+      margin: 10px auto 36px;
+      padding: 0 20px;
+    }
+    .about-pillar-card {
+      background: var(--card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+    }
+    .about-pillar-card .pillar-icon {
+      font-size: 1.6rem;
+      margin-bottom: 10px;
+      display: inline-block;
+    }
+    .about-pillar-card h4 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      color: #fff;
+    }
+    .about-pillar-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    @media (max-width: 780px) {
+      .about-pillars { grid-template-columns: 1fr; }
+      .timeline::before { left: 20px; }
+      .timeline-item { width: 100%; padding: 12px 0 12px 46px; justify-content: flex-start !important; }
+      .timeline-item.right { left: 0; }
+      .timeline-item::before { left: 13px !important; right: auto !important; }
+      .timeline-content { max-width: 100%; }
+    }
+
+    /* Profil & Auth SPA Styles */
+    .profile-hero {
+      background: linear-gradient(180deg, #12151d, #090a0e);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 36px 30px;
+      margin: 20px auto 30px;
+      display: flex;
+      gap: 26px;
+      align-items: center;
+      position: relative;
+    }
+    .profile-avatar-wrapper {
+      position: relative;
+      flex-shrink: 0;
+    }
+    .profile-avatar {
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      background: #1e222e;
+      border: 3px solid var(--accent);
+      object-fit: cover;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: var(--accent);
+      overflow: hidden;
+      box-shadow: 0 0 20px rgba(0, 255, 255, 0.2);
+    }
+    .profile-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .profile-details {
+      flex: 1;
+    }
+    .profile-details h2 {
+      margin: 0 0 6px;
+      font-size: 1.85rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .profile-bio {
+      color: var(--muted);
+      margin: 0 0 14px;
+      font-size: 0.96rem;
+      max-width: 620px;
+      line-height: 1.45;
+    }
+    .profile-socials {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .social-tag {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all .2s;
+    }
+    .social-tag:hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .profile-stats {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .stat-badge {
+      background: rgba(255,255,255,0.06);
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .profile-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .edit-profile-box, .publish-box {
+      background: #101217;
+      border: 1px solid var(--accent);
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 30px;
+      display: none;
+      box-shadow: 0 10px 30px rgba(0, 255, 255, 0.15);
+    }
+    .publish-box {
+      border-style: dashed;
+    }
+    .custom-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .custom-form-grid .full {
+      grid-column: span 2;
+    }
+    .custom-form-grid input,
+    .custom-form-grid select,
+    .custom-form-grid textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: #090a0e;
+      color: #fff;
+      font-size: 0.95rem;
+    }
+    .custom-form-grid input:focus,
+    .custom-form-grid textarea:focus {
+      border-color: var(--accent);
+    }
+    .auth-container {
+      max-width: 440px;
+      margin: 40px auto 60px;
+      background: #101217;
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+    }
+    .auth-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--card-border);
+      margin-bottom: 24px;
+    }
+    .auth-tab {
+      flex: 1;
+      text-align: center;
+      padding: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      transition: all .2s;
+    }
+    .auth-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-group label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .form-group input {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: #090a0e;
+      color: #fff;
+      font-size: 0.95rem;
+    }
+    .auth-divider {
+      text-align: center;
+      position: relative;
+      margin: 10px 0;
+      color: #555;
+      font-size: 0.8rem;
+    }
+    .auth-divider::before, .auth-divider::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: 42%;
+      height: 1px;
+      background: var(--card-border);
+    }
+    .auth-divider::before { left: 0; }
+    .auth-divider::after { right: 0; }
+    .btn-google {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #171a22;
+      border: 1px solid var(--card-border);
+      color: #fff;
+      padding: 11px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+      width: 100%;
+    }
+    .error-msg {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid #ef4444;
+      color: #fca5a5;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: none;
+    }
+    @media (max-width: 760px) {
+      .profile-hero { flex-direction: column; text-align: center; }
+      .profile-stats { justify-content: center; }
+      .profile-socials { justify-content: center; }
+      .custom-form-grid { grid-template-columns: 1fr; }
+      .custom-form-grid .full { grid-column: span 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation Principale -->
+  <header>
+    <div class="nav">
+      <div class="brand" style="cursor:pointer;" onclick="navigateTo('home')">
+        <div class="brand-logo" aria-hidden="true"></div>
+        <h1>FXLab</h1>
+      </div>
+
+      <nav class="links" aria-label="Navigation principale">
+        <a href="#home" onclick="navigateTo('home')" data-i18n="nav_home">Accueil</a>
+        <a href="#presets" onclick="navigateTo('presets')" data-i18n="nav_presets">Presets</a>
+        <a href="#news" onclick="navigateTo('news')" data-i18n="nav_news">Articles et mises à jour</a>
+        <a href="#subscriptions" onclick="navigateTo('subscriptions')" data-i18n="nav_subs">Abonnements</a>
+        <a href="#wiki" onclick="navigateTo('wiki')" data-i18n="nav_wiki">Wiki Communautaire</a>
+        <a href="#about" onclick="navigateTo('about')" data-i18n="nav_about">À propos</a>
+        <a href="#contact" onclick="navigateTo('contact')" class="cta-small" data-i18n="nav_contact">Contact</a>
+        <select id="siteLangSelect" onchange="setSiteLanguage(this.value)" aria-label="Langue du site" style="background:rgba(255,255,255,0.06); color:#fff; border:1px solid var(--card-border); border-radius:8px; padding:5px 8px; font-size:0.82rem; cursor:pointer;">
+          <option value="fr" style="background:#0f1015;">🇫🇷 FR</option>
+          <option value="en" style="background:#0f1015;">🇬🇧 EN</option>
+          <option value="es" style="background:#0f1015;">🇪🇸 ES</option>
+          <option value="de" style="background:#0f1015;">🇩🇪 DE</option>
+        </select>
+        <span id="navAuthSlot"></span>
+      </nav>
+
+      <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false" onclick="toggleMenu()">
+        ☰
+      </button>
+    </div>
+
+    <nav id="mobileNav" class="mobile" aria-label="Navigation mobile">
+      <a href="#home" onclick="navigateTo('home')">Accueil</a>
+      <a href="#presets" onclick="navigateTo('presets')">Presets</a>
+      <a href="#news" onclick="navigateTo('news')">Articles et mises à jour</a>
+      <a href="#subscriptions" onclick="navigateTo('subscriptions')">Abonnements</a>
+      <a href="#wiki" onclick="navigateTo('wiki')">Wiki Communautaire</a>
+      <a href="#about" onclick="navigateTo('about')">À propos</a>
+      <a href="#contact" onclick="navigateTo('contact')" class="cta-small" style="display:inline-block; width:max-content">Contact</a>
+      <div id="mobileAuthSlot"></div>
+    </nav>
+  </header>
+
+  <!-- ==================== 1. PAGE ACCUEIL ==================== -->
+  <div id="page-home" class="page-view active">
+    <section class="hero">
+      <span class="super" data-i18n="hero_badge">Bibliothèque de ressources créatives gratuites</span>
+      <h2 data-i18n="hero_title">Élevez vos montages<br>Effets, transitions, sons & plus...</h2>
+      <p data-i18n="hero_desc">Des presets et templates conçus pour tous vos logiciels de montage préférés. Un clic, c'est téléchargé.</p>
+      <a class="cta" href="#presets" onclick="navigateTo('presets')" data-i18n="hero_cta">Explorer les presets ➔</a>
+      <div class="sub" data-i18n="hero_sub">Mises à jour régulières • Aucun abonnement requis • Aucune publicité</div>
+    </section>
+
+    <main class="wrap">
+      <div class="section-head">
+        <h3>À la une</h3>
+        <a class="btn" href="#presets" onclick="navigateTo('presets')">Voir tout le catalogue</a>
+      </div>
+
+      <!-- Grille dynamique des packs à la une publiés par la communauté -->
+      <div class="grid" id="homeFeaturedGrid" aria-label="Presets mis en avant">
+        <div style="grid-column: 1/-1; text-align: center; padding: 40px; background: #0c0e12; border-radius: 16px; border: 1px dashed var(--card-border);">
+          <p style="font-size: 1.1rem; color: #fff; margin-bottom: 6px;">Aucun pack publié pour le moment</p>
+          <p style="color: var(--muted); margin: 0 0 16px;">Soyez le premier créateur à partager une ressource avec la communauté !</p>
+          <button class="btn-primary" onclick="navigateTo('profile')" style="display:inline-flex;width:auto;">Publier un pack 🚀</button>
+        </div>
+      </div>
+
+      <div class="section-head" style="margin-top:40px;">
+        <h3>Derniers articles & actus</h3>
+        <a class="btn" href="#news" onclick="navigateTo('news')">Tous les articles</a>
+      </div>
+
+      <div class="article-feed" id="homeArticlesGrid" style="margin: 0 auto 30px;">
+        <div style="text-align: center; padding: 40px; background: #0c0e12; border-radius: 16px; border: 1px dashed var(--card-border);">
+          <p style="font-size: 1.1rem; color: #fff; margin-bottom: 6px;">Aucun article publié pour le moment</p>
+          <p style="color: var(--muted); margin: 0;">Les prochaines annonces et astuces de montage apparaîtront ici.</p>
+        </div>
+      </div>
+
+      <section class="legal-box">
+        <h4>Créativité sans contrainte</h4>
+        <p>
+          FXLab s'engage à vous fournir des ressources vérifiées, sécurisées et accessibles gratuitement. Créez votre compte pour partager vos créations avec la communauté !
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== 2. PAGE PRESETS ==================== -->
+  <div id="page-presets" class="page-view">
+    <section class="hero">
+      <span class="super">Télécharger des ressources créatives en illimité</span>
+      <h2>Découvrez tous les presets</h2>
+      <p>Filtrez par type de ressource ou recherchez un effet pour trouver immédiatement ce qu'il vous faut.</p>
+    </section>
+
+    <div class="filters" id="presetFilters">
+      <input id="presetSearch" type="search" placeholder="Rechercher un preset, un logiciel, un auteur..." aria-label="Rechercher un preset" class="preset-search" data-i18n-placeholder="presets_search">
+      <select id="presetSort" aria-label="Trier les presets" style="padding:10px 12px; border-radius:12px; border:1px solid var(--card-border); background:#0f1015; color:#fff; font-size:0.88rem; cursor:pointer;">
+        <option value="recent">🕒 Plus récents</option>
+        <option value="downloads">⬇️ Plus téléchargés</option>
+        <option value="alpha">🔤 A - Z</option>
+      </select>
+      <button class="filter-btn active" data-category="all" data-i18n="filter_all">Tout</button>
+      <button class="filter-btn" data-category="transitions">Effets & Transitions</button>
+      <button class="filter-btn" data-category="packs">Packs de montage</button>
+      <button class="filter-btn" data-category="sons">Sons & Musiques</button>
+      <button class="filter-btn" data-category="polices">Polices</button>
+      <button class="filter-btn" data-category="images">Images & Miniature</button>
+    </div>
+
+    <main class="wrap">
+      <div class="grid" id="presetGrid" aria-label="Catalogue des presets"></div>
+
+      <section class="legal-box">
+        <h4>Conditions d'utilisation & Licences</h4>
+        <p>
+          Toutes les ressources répertoriées sur FXLab sont proposées gratuitement. Certaines ressources sont sous licence libre, d'autres requièrent une simple mention du créateur original.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== 3. PAGE ARTICLES ET MISES À JOUR ==================== -->
+  <div id="page-news" class="page-view">
+    <section class="hero">
+      <span class="super">Dernières annonces et mises à jour</span>
+      <h2>Articles & Mises à jour</h2>
+      <p>Restez au courant des nouveautés du site, astuces de montage et tutoriels.</p>
+    </section>
+
+    <main class="wrap">
+      <!-- Formulaire de publication d'article réservé à l'Admin (roman.ferriere4@gmail.com) -->
+      <div id="adminPostArticleBox" class="publish-box" style="display:none; border-color:#fbbf24;">
+        <h3 style="color:#fbbf24;">👑 Administration — Publier un article officiel</h3>
+        <form id="createArticleForm" onsubmit="handleCreateArticle(event)">
+          <div class="custom-form-grid">
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Titre de l'article *</label>
+              <input type="text" id="artTitle" placeholder="Ex: FXLab passe en version 2.0" required>
+            </div>
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Badge / Tag</label>
+              <input type="text" id="artBadge" placeholder="Ex: Annonce, Nouveauté, Tuto">
+            </div>
+            <div class="full">
+              <label style="font-size:0.85rem;color:var(--muted)">Image d'illustration (Lien URL)</label>
+              <input type="url" id="artImage" placeholder="https://exemple.com/image.jpg (Optionnel)">
+            </div>
+            <div class="full">
+              <label style="font-size:0.85rem;color:var(--muted)">Contenu de l'article *</label>
+              <textarea id="artContent" rows="4" placeholder="Rédigez l'annonce ou le tutoriel..." required></textarea>
+            </div>
+            <div class="full">
+              <button type="submit" class="btn-primary" style="background:#fbbf24;color:#000;">Publier l'article officiel 📢</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="article-feed" id="newsGrid">
+        <div style="text-align: center; padding: 50px 20px; background: #0c0e12; border-radius: 16px; border: 1px dashed var(--card-border);">
+          <p style="font-size: 1.2rem; color: #fff; margin-bottom: 8px;">Aucun article publié pour le moment</p>
+          <p style="color: var(--muted); margin: 0;">L'administrateur publiera prochainement les actualités et annonces officielles.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 4. PAGE ABONNEMENTS ==================== -->
+  <div id="page-subscriptions" class="page-view">
+    <section class="hero">
+      <span class="super">Vos créateurs favoris</span>
+      <h2>Mes Abonnements</h2>
+      <p>Retrouvez en un clin d'œil la liste des créateurs que vous suivez et leurs ressources.</p>
+    </section>
+
+    <main class="wrap">
+      <div class="grid" id="subscriptionsGrid" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));">
+        <!-- Rendu dynamique via renderSubscriptionsPage() -->
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 5. PAGE WIKI COMMUNAUTAIRE ==================== -->
+  <div id="page-wiki" class="page-view">
+    <section class="hero">
+      <span class="super">Espace d'échange & discussions</span>
+      <h2>Wiki Communautaire</h2>
+      <p>Discutez montage, logiciels, demandez des conseils ou partagez vos meilleures astuces avec les créateurs.</p>
+    </section>
+
+    <main class="wrap">
+      <!-- Barre d'outils et filtres par catégories de discussion -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:24px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="filter-btn wiki-filter-btn active" onclick="filterWikiCategory('all', this)">Toutes</button>
+          <button class="filter-btn wiki-filter-btn" onclick="filterWikiCategory('Aide & Montage', this)">💡 Aide & Montage</button>
+          <button class="filter-btn wiki-filter-btn" onclick="filterWikiCategory('Presets & Effets', this)">✨ Presets & Effets</button>
+          <button class="filter-btn wiki-filter-btn" onclick="filterWikiCategory('Suggestions', this)">💬 Suggestions</button>
+          <button class="filter-btn wiki-filter-btn" onclick="filterWikiCategory('Général', this)">☕ Général</button>
+        </div>
+        <button class="btn-primary" onclick="toggleWikiCreateForm()" style="display:inline-flex; width:auto;">+ Créer une discussion</button>
+      </div>
+
+      <!-- Formulaire de création de discussion -->
+      <div id="wikiCreateBox" class="publish-box" style="display:none; margin-bottom:26px;">
+        <h3>Ouvrir un nouveau sujet de discussion</h3>
+        <form id="createWikiForm" onsubmit="handleCreateWikiDiscussion(event)">
+          <div class="custom-form-grid">
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Titre de votre sujet *</label>
+              <input type="text" id="wikiTitle" placeholder="Ex: Comment bien régler le Motion Blur sur Premiere ?" required>
+            </div>
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Catégorie *</label>
+              <select id="wikiCategory" required>
+                <option value="Aide & Montage">💡 Aide & Montage</option>
+                <option value="Presets & Effets">✨ Presets & Effets</option>
+                <option value="Suggestions">💬 Suggestions</option>
+                <option value="Général">☕ Général</option>
+              </select>
+            </div>
+            <div class="full">
+              <label style="font-size:0.85rem;color:var(--muted)">Votre message / question *</label>
+              <textarea id="wikiContent" rows="4" placeholder="Expliquez en détail votre question ou votre sujet de discussion..." required></textarea>
+            </div>
+            <div class="full" style="display:flex;gap:12px;">
+              <button type="submit" class="btn-primary">Publier le sujet 🚀</button>
+              <button type="button" class="btn" onclick="toggleWikiCreateForm()">Annuler</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Liste des discussions -->
+      <div id="wikiDiscussionsList">
+        <!-- Rendu dynamique via loadWikiDiscussions() -->
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 5. PAGE À PROPOS ==================== -->
+  <div id="page-about" class="page-view">
+    <section class="hero">
+      <span class="super">Notre histoire & vision</span>
+      <h2>Découvrez l'évolution de FXLab</h2>
+      <p>Imaginé et développé par <strong>romanf888</strong>, FXLab réunit monteurs et créateurs autour d'une bibliothèque 100% gratuite, rapide et sans publicité.</p>
+    </section>
+
+    <!-- 3 piliers clés -->
+    <section class="about-pillars" aria-label="Les piliers de FXLab">
+      <div class="about-pillar-card">
+        <span class="pillar-icon">⚡</span>
+        <h4>Accès gratuit & immédiat</h4>
+        <p>Téléchargez presets, transitions, sons et templates gratuitement, sans liens publicitaires trompeurs.</p>
+      </div>
+      <div class="about-pillar-card">
+        <span class="pillar-icon">🎬</span>
+        <h4>Espace Créateur & Studio</h4>
+        <p>Publiez vos packs, suivez vos téléchargements, vues et abonnés en temps réel sur 7 jours dans <strong>FXLab Studio</strong>.</p>
+      </div>
+      <div class="about-pillar-card">
+        <span class="pillar-icon">🌐</span>
+        <h4>Communauté Internationale</h4>
+        <p>Échangez sur le <strong>Wiki Communautaire</strong>, suivez vos créateurs favoris et profitez de la traduction auto (FR, EN, ES, DE).</p>
+      </div>
+    </section>
+
+    <div class="wrap" style="padding-bottom: 0;">
+      <div class="section-head" style="max-width: 960px; margin: 10px auto 10px;">
+        <h3>Chronologie du projet</h3>
+      </div>
+    </div>
+
+    <section class="timeline">
+      <div class="timeline-item left">
+        <div class="timeline-content">
+          <span class="timeline-date">Décembre 2024</span>
+          <h3>L'idée de départ</h3>
+          <p>L'idée émerge de concevoir une bibliothèque centralisée de ressources créatives pour accélérer le montage vidéo et la création de miniatures.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item right">
+        <div class="timeline-content">
+          <span class="timeline-date">Février 2025</span>
+          <h3>Ouverture à la communauté</h3>
+          <p>Le projet devient public et 100% bénévole. Premières maquettes, organisation du catalogue par catégories et tests d'ergonomie.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item left">
+        <div class="timeline-content">
+          <span class="timeline-date">Juillet 2025</span>
+          <h3>Lancement officiel de FXLab</h3>
+          <p>Mise en ligne de la première version publique de FXLab pour réunir créateurs et monteurs passionnés.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item right">
+        <div class="timeline-content" style="border-color: rgba(0, 255, 255, 0.35);">
+          <span class="timeline-date">Décembre 2026 • v2.0</span>
+          <h3>Grosse mise à jour : Plateforme 2.0</h3>
+          <p>Refonte complète en application SPA fluide avec thème inspiré d'Apple Design, nouveau logo et synchronisation cloud Firebase/Firestore :</p>
+          <ul class="timeline-list">
+            <li><strong>Gestion complète des packs :</strong> publication, édition, suppression, upload d'image compressé et tri avancé.</li>
+            <li><strong>FXLab Studio :</strong> statistiques réelles (packs, abonnés, vues, téléchargements) avec graphique sur 7 jours.</li>
+            <li><strong>Communauté :</strong> profils personnalisables, système d'<strong>Abonnements</strong> avec notifications et <strong>Wiki Communautaire</strong>.</li>
+            <li><strong>Administration & International :</strong> espace Articles réservé à l'admin et site multilingue (FR/EN/ES/DE) avec traduction auto des packs.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <main class="wrap">
+      <section class="legal-box" style="max-width: 920px; margin: 10px auto 0;">
+        <h4>La philosophie FXLab</h4>
+        <p>
+          Dans un univers où beaucoup de ressources deviennent payantes ou encombrées de publicités, FXLab reste fidèle à son engagement : des ressources vérifiées, un accès direct et un partage communautaire transparent.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== 6. PAGE CONTACT ==================== -->
+  <div id="page-contact" class="page-view">
+    <section class="hero">
+      <span class="super">Un projet collaboratif</span>
+      <h2>Contactez-nous</h2>
+      <p>Une suggestion, un pack que vous souhaitez partager ou un bug à signaler ? Envoyez-nous un mot !</p>
+    </section>
+
+    <main class="wrap">
+      <form action="mailto:fxlab@example.com" method="post" enctype="text/plain" style="max-width:580px;margin:0 auto;background:#101217;border:1px solid var(--card-border);border-radius:18px;padding:26px;display:flex;flex-direction:column;gap:16px;box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label for="contact-nom" style="font-size:0.85rem;color:var(--muted);font-weight:600;">Votre nom ou pseudo</label>
+          <input id="contact-nom" type="text" name="nom" placeholder="Ex: Alex" required style="padding:12px 14px;border-radius:10px;border:1px solid var(--card-border);background:#090a0e;color:#fff">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label for="contact-email" style="font-size:0.85rem;color:var(--muted);font-weight:600;">Votre adresse email</label>
+          <input id="contact-email" type="email" name="email" placeholder="nom@exemple.com" required style="padding:12px 14px;border-radius:10px;border:1px solid var(--card-border);background:#090a0e;color:#fff">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label for="contact-message" style="font-size:0.85rem;color:var(--muted);font-weight:600;">Votre message</label>
+          <textarea id="contact-message" name="message" rows="5" placeholder="Décrivez votre demande, lien de téléchargement ou suggestion..." required style="padding:12px 14px;border-radius:10px;border:1px solid var(--card-border);background:#090a0e;color:#fff"></textarea>
+        </div>
+        <button type="submit" class="btn-primary" style="margin-top:6px;">Envoyer le message ✉️</button>
+      </form>
+
+      <div class="section-head" style="margin-top:50px; justify-content:center;">
+        <h3 style="text-align:center;">Rejoignez la communauté</h3>
+      </div>
+      <div class="partners" style="max-width:700px;margin:0 auto;">
+        <a class="partner" href="https://www.youtube.com/@romanf888" target="_blank" rel="noopener">
+          <img src="pictures/YouTube_logo.png" alt="YouTube romanf888" loading="lazy">
+          <span style="margin-top:8px;font-size:0.85rem;font-weight:600;">YouTube</span>
+        </a>
+        <a class="partner" href="https://discord.gg/Errnw5qfYZ" target="_blank" rel="noopener">
+          <img src="pictures/Discord_logo.png" alt="Discord FXLab" loading="lazy">
+          <span style="margin-top:8px;font-size:0.85rem;font-weight:600;">Discord</span>
+        </a>
+        <a class="partner" href="https://www.tiktok.com/@romanf8888640" target="_blank" rel="noopener">
+          <img src="pictures/TikTok_logo.png" alt="TikTok romanf888" loading="lazy">
+          <span style="margin-top:8px;font-size:0.85rem;font-weight:600;">TikTok</span>
+        </a>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 7. PAGE AUTH ==================== -->
+  <div id="page-auth" class="page-view">
+    <main class="wrap">
+      <div class="auth-container">
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Connexion</button>
+          <button class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">Inscription</button>
+        </div>
+
+        <div id="authError" class="error-msg"></div>
+
+        <form id="loginForm" class="auth-form" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label for="loginEmail">Adresse email</label>
+            <input type="email" id="loginEmail" placeholder="votre@email.com" required>
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Mot de passe</label>
+            <input type="password" id="loginPassword" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="btn-primary" style="margin-top: 8px;">Se connecter</button>
+        </form>
+
+        <form id="registerForm" class="auth-form hidden" onsubmit="handleRegister(event)">
+          <div class="form-group">
+            <label for="regPseudo">Pseudo / Nom de créateur</label>
+            <input type="text" id="regPseudo" placeholder="Ex: Lucas_FX" required>
+          </div>
+          <div class="form-group">
+            <label for="regEmail">Adresse email</label>
+            <input type="email" id="regEmail" placeholder="votre@email.com" required>
+          </div>
+          <div class="form-group">
+            <label for="regBio">Courte bio / Description (optionnel)</label>
+            <input type="text" id="regBio" placeholder="Ex: Monteur sur Premiere Pro & After Effects">
+          </div>
+          <div class="form-group">
+            <label for="regPassword">Mot de passe (6 caractères min.)</label>
+            <input type="password" id="regPassword" minlength="6" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="btn-primary" style="margin-top: 8px;">Créer mon compte</button>
+        </form>
+
+        <div class="auth-divider">OU</div>
+
+        <button type="button" class="btn-google" onclick="handleGoogleAuth()">
+          <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.1 9 5 12 5z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z"/><path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.8 0-1.3.2-2.1.4-2.8L1.9 6.3C.7 8.7 0 10.3 0 12s.7 3.3 1.9 5.7l3.7-2.9z"/><path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.1-6.4-5.2L1.9 16C3.7 19.7 7.5 23 12 23z"/></svg>
+          Continuer avec Google
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 8. PAGE PROFIL ==================== -->
+  <div id="page-profile" class="page-view">
+    <main class="wrap">
+      <div class="profile-hero">
+        <div class="profile-avatar-wrapper">
+          <div id="userAvatar" class="profile-avatar">?</div>
+        </div>
+        <div class="profile-details">
+          <h2 id="userName">Chargement du profil...</h2>
+          <p id="userBio" class="profile-bio"></p>
+          <div class="profile-socials" id="userSocials"></div>
+          <div class="profile-stats">
+            <span class="stat-badge"><strong id="userPackCount">0</strong> <span data-i18n="profile_packs_published">pack(s) publié(s)</span></span>
+            <span class="stat-badge"><strong id="userSubCount">0</strong> <span data-i18n="profile_subscribers">abonné(s)</span></span>
+            <span class="stat-badge" id="userRoleBadge">Membre créateur</span>
+            <button id="profileFollowBtn" class="btn-primary" onclick="handleProfileFollowToggle()" style="display:none; padding:4px 14px; font-size:0.85rem;">+ S'abonner</button>
+          </div>
+        </div>
+        <div class="profile-actions" id="ownerActions" style="display: none;">
+          <button class="btn" onclick="toggleEditProfile()" data-i18n="profile_edit_btn">⚙️ Modifier mon profil</button>
+          <button class="btn-primary" onclick="togglePublishForm()" data-i18n="profile_publish_btn">+ Publier un pack</button>
+          <button class="btn" onclick="handleLogout()" style="color:#ef4444; border-color:rgba(239,68,68,0.3)" data-i18n="profile_logout_btn">Déconnexion</button>
+        </div>
+      </div>
+
+      <!-- Formulaire d'édition de profil -->
+      <div id="editProfileBox" class="edit-profile-box">
+        <h3>Personnaliser mon profil</h3>
+        <form id="editProfileForm" onsubmit="handleUpdateProfile(event)">
+          <div class="custom-form-grid">
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Pseudo / Nom d'artiste *</label>
+              <input type="text" id="editPseudo" placeholder="Ex: RomanFX" required>
+            </div>
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Photo de profil (URL ou fichier image)</label>
+              <input type="url" id="editAvatar" placeholder="https://exemple.com/mon-image.jpg">
+              <input type="file" accept="image/*" onchange="handleLocalImageUpload(this, 'editAvatar', 256)" style="margin-top:6px; font-size:0.78rem; padding:6px;">
+            </div>
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Lien Chaîne YouTube</label>
+              <input type="url" id="editYoutube" placeholder="https://youtube.com/@votrechaine">
+            </div>
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Pseudo Discord</label>
+              <input type="text" id="editDiscord" placeholder="Ex: monpseudo#0001 ou discord.gg/...">
+            </div>
+            <div class="full">
+              <label style="font-size:0.85rem;color:var(--muted)">Biographie / Présentation</label>
+              <textarea id="editBio" rows="3" placeholder="Parlez un peu de vos logiciels préférés, de votre style de montage..."></textarea>
+            </div>
+            <div class="full" style="display:flex;gap:12px;">
+              <button type="submit" class="btn-primary">Enregistrer les modifications</button>
+              <button type="button" class="btn" onclick="toggleEditProfile()">Annuler</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Formulaire d'ajout d'un nouveau pack -->
+      <div id="publishBox" class="publish-box">
+        <h3>Publier un nouveau pack de ressources</h3>
+        <form id="createPackForm" onsubmit="handleCreatePack(event)">
+          <div class="custom-form-grid">
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Titre du pack *</label>
+              <input type="text" id="packTitle" placeholder="Ex: Cyberpunk Glitch Transitions" required>
+            </div>
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Catégorie *</label>
+              <select id="packCategory" required>
+                <option value="transitions">Effets & Transitions</option>
+                <option value="packs">Packs de montage</option>
+                <option value="sons">Sons & Musiques</option>
+                <option value="polices">Polices</option>
+                <option value="images">Images & Miniature</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Image d'aperçu (URL ou fichier image) *</label>
+              <input type="url" id="packThumb" placeholder="https://exemple.com/image.jpg" required>
+              <input type="file" accept="image/*" onchange="handleLocalImageUpload(this, 'packThumb', 800)" style="margin-top:6px; font-size:0.78rem; padding:6px;">
+            </div>
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Lien de téléchargement Disbox 2.0 *</label>
+              <input type="url" id="packUrl" placeholder="Insérez le lien Disbox 2.0 ci-dessous..." required>
+              <a href="./disbox/index.html" target="_blank" rel="noopener noreferrer" class="btn" style="margin-top:8px; display:inline-flex; align-items:center; gap:8px; padding:8px 12px; font-size:0.82rem; border-color:rgba(0,255,255,0.35); color:var(--accent); text-decoration:none; width:100%; justify-content:center;">
+                <span>☁️</span> Importer mon fichier sur Disbox 2.0
+              </a>
+            </div>
+            <div class="full">
+              <label style="font-size:0.85rem;color:var(--muted)">Logiciels compatibles (séparés par des virgules)</label>
+              <input type="text" id="packCompat" placeholder="Premiere Pro, After Effects, DaVinci Resolve">
+            </div>
+            <div class="full">
+              <label style="font-size:0.85rem;color:var(--muted)">Description courte *</label>
+              <textarea id="packDesc" rows="3" placeholder="Présentez le contenu de votre pack..." required></textarea>
+            </div>
+            <div class="full" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; background:rgba(0,255,255,0.04); border:1px solid rgba(0,255,255,0.15); border-radius:10px; padding:10px 14px;">
+              <div>
+                <div style="font-size:0.85rem; font-weight:700; color:#fff;">🌐 Traduction automatique (BETA)</div>
+                <div id="packAutoTrStatus" style="font-size:0.78rem; color:var(--muted);">Traduisez automatiquement le titre et la description en Anglais, Espagnol et Allemand.</div>
+              </div>
+              <button type="button" class="btn" onclick="autoTranslatePackForm()" style="padding:7px 14px; font-size:0.82rem; border-color:var(--accent); color:var(--accent);">✨ Traduire auto</button>
+            </div>
+            <div class="full" style="display:flex;gap:12px;">
+              <button type="submit" class="btn-primary">Mettre en ligne mon pack 🚀</button>
+              <button type="button" class="btn" onclick="togglePublishForm()">Annuler</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="section-head">
+        <h3 id="publishedHeading" data-i18n="profile_published_heading">Packs publiés par ce créateur</h3>
+      </div>
+      
+      <div class="grid" id="userPacksGrid">
+        <div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--muted);">
+          Chargement des packs...
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 9. PAGE FXLAB STUDIO (ANALYTICS & STATS) ==================== -->
+  <div id="page-studio" class="page-view">
+    <main class="wrap" style="padding-top:20px;">
+      <div class="studio-container">
+        <!-- Bannière d'accueil Studio -->
+        <div class="studio-banner-card">
+          <div class="studio-banner-title">
+            <span class="super" style="margin-bottom:6px;">Tableau de bord créateur</span>
+            <h3>Bienvenue dans FXLab Studio</h3>
+            <p>Analysez la portée de vos ressources de montage, la fidélité de votre communauté et vos téléchargements.</p>
+          </div>
+          <button class="btn-primary" onclick="quickPublishPack()" style="padding:12px 22px; font-size:0.95rem;">
+            + Mettre en ligne un pack
+          </button>
+        </div>
+
+        <!-- 4 Cartes de métriques clés -->
+        <div class="studio-stats-grid">
+          <div class="studio-stat-card">
+            <div class="studio-stat-icon">📦</div>
+            <div>
+              <div class="studio-stat-val" id="studioTotalPacks">0</div>
+              <div class="studio-stat-lbl">Packs en ligne</div>
+              <div class="studio-stat-trend" style="color:var(--muted);">En direct</div>
+            </div>
+          </div>
+
+          <div class="studio-stat-card">
+            <div class="studio-stat-icon" style="color:#10b981; background:rgba(16,185,129,0.1); border-color:rgba(16,185,129,0.2);">⬇️</div>
+            <div>
+              <div class="studio-stat-val" id="studioTotalDownloads">0</div>
+              <div class="studio-stat-lbl">Téléchargements totaux</div>
+              <div class="studio-stat-trend" style="color:var(--muted);">Compteur réel</div>
+            </div>
+          </div>
+
+          <div class="studio-stat-card">
+            <div class="studio-stat-icon" style="color:#f59e0b; background:rgba(245,158,11,0.1); border-color:rgba(245,158,11,0.2);">⭐</div>
+            <div>
+              <div class="studio-stat-val" id="studioTotalLikes">0</div>
+              <div class="studio-stat-lbl">Ajouts aux favoris</div>
+              <div class="studio-stat-trend" style="color:var(--muted);">Compteur réel</div>
+            </div>
+          </div>
+
+          <div class="studio-stat-card">
+            <div class="studio-stat-icon" style="color:#8b5cf6; background:rgba(139,92,246,0.1); border-color:rgba(139,92,246,0.2);">👥</div>
+            <div>
+              <div class="studio-stat-val" id="studioTotalSubs">0</div>
+              <div class="studio-stat-lbl">Abonnés</div>
+              <div class="studio-stat-trend" style="color:var(--muted);">Compteur réel</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section Graphique Analytics + Aperçu Top Performance -->
+        <div class="studio-analytics-grid">
+          <!-- Carte Graphique d'activité -->
+          <div class="studio-chart-card">
+            <div class="studio-chart-header">
+              <div>
+                <h4>Activité des téléchargements</h4>
+                <span style="font-size:0.8rem; color:var(--muted);">Aperçu des 7 derniers jours</span>
+              </div>
+              <div class="studio-chart-tabs">
+                <button class="studio-chart-tab active" onclick="switchChartTab('telechargements', this)">Téléchargements</button>
+                <button class="studio-chart-tab" onclick="switchChartTab('vues', this)">Vues</button>
+              </div>
+            </div>
+
+            <!-- Barres dynamiques animées -->
+            <div class="studio-bars-container" id="studioChartBars">
+              <div class="studio-bar-col">
+                <div class="studio-bar" style="height:35%;" data-val="24"></div>
+                <span class="studio-bar-label">Lun</span>
+              </div>
+              <div class="studio-bar-col">
+                <div class="studio-bar" style="height:55%;" data-val="45"></div>
+                <span class="studio-bar-label">Mar</span>
+              </div>
+              <div class="studio-bar-col">
+                <div class="studio-bar" style="height:40%;" data-val="32"></div>
+                <span class="studio-bar-label">Mer</span>
+              </div>
+              <div class="studio-bar-col">
+                <div class="studio-bar" style="height:75%;" data-val="68"></div>
+                <span class="studio-bar-label">Jeu</span>
+              </div>
+              <div class="studio-bar-col">
+                <div class="studio-bar" style="height:60%;" data-val="52"></div>
+                <span class="studio-bar-label">Ven</span>
+              </div>
+              <div class="studio-bar-col">
+                <div class="studio-bar" style="height:90%;" data-val="84"></div>
+                <span class="studio-bar-label">Sam</span>
+              </div>
+              <div class="studio-bar-col">
+                <div class="studio-bar" style="height:100%;" data-val="96"></div>
+                <span class="studio-bar-label">Dim</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Carte Latérale Top Performance -->
+          <div class="studio-side-card">
+            <h4>Dernière publication</h4>
+            <div id="studioTopPackBox">
+              <div class="top-item-box">
+                <div class="top-item-head">
+                  <div style="width:48px; height:48px; border-radius:10px; background:#1b202c; display:flex; align-items:center; justify-content:center; font-size:1.4rem;">🎬</div>
+                  <div>
+                    <h5 style="margin:0 0 4px; color:#fff;" id="topPackTitle">Aucun pack récent</h5>
+                    <span style="font-size:0.75rem; color:var(--muted);" id="topPackDate">En attente</span>
+                  </div>
+                </div>
+                <div class="top-item-stats">
+                  <span style="color:var(--muted);">Téléchargements</span>
+                  <strong style="color:#10b981;" id="topPackDownloads">0</strong>
+                </div>
+                <div class="top-item-stats">
+                  <span style="color:var(--muted);">Taux de conversion</span>
+                  <strong style="color:var(--accent);">94%</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tableau récapitulatif détaillé -->
+        <div class="studio-chart-card" style="padding:0; overflow:hidden;">
+          <div style="padding:20px 24px; border-bottom:1px solid var(--card-border); display:flex; justify-content:space-between; align-items:center;">
+            <h4 style="margin:0; font-size:1.2rem;">Toutes vos créations</h4>
+            <span style="font-size:0.85rem; color:var(--muted);">Gérez vos ressources mises en ligne</span>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table class="studio-table" style="border:none; border-radius:0;">
+              <thead>
+                <tr>
+                  <th>Ressource</th>
+                  <th>Catégorie</th>
+                  <th>Date d'ajout</th>
+                  <th>Téléchargements</th>
+                  <th>Statut</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="studioPacksTableBody">
+                <tr>
+                  <td colspan="6" style="text-align:center; padding:30px; color:var(--muted);">
+                    Aucune création pour le moment.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modale Vérification Humaine (Captcha avant téléchargement) -->
+  <div id="captchaDownloadModal" class="captcha-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="captchaTitle">
+    <div class="captcha-box">
+      <button type="button" class="captcha-close" onclick="closeCaptchaModal()" aria-label="Fermer">✕</button>
+      <div class="captcha-icon">🛡️</div>
+      <h3 id="captchaTitle">Vérification anti-robot</h3>
+      <p>Recopiez le code ci-dessous pour débloquer votre lien de téléchargement.</p>
+      <div class="captcha-canvas-row">
+        <canvas id="captchaCanvas" width="210" height="62"></canvas>
+        <button type="button" class="btn" onclick="refreshCaptchaCode()" title="Nouveau code" aria-label="Générer un nouveau code">🔄</button>
+      </div>
+      <form onsubmit="verifyCaptchaAndDownload(event)" class="captcha-form">
+        <input type="text" id="captchaInput" placeholder="Entrez le code affiché..." autocomplete="off" required>
+        <div id="captchaError" class="captcha-error" style="display:none;">Code incorrect, veuillez réessayer.</div>
+        <button type="submit" class="btn-primary" style="width:100%; padding:12px;">Vérifier et télécharger ➔</button>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    © 2026 FXLab et romanf888 studio's – Tous droits réservés
+  </footer>
+
+  <script src="firebase-config.js" defer></script>
+  <script src="i18n.js" defer></script>
+  <script src="script.js" defer></script>
+  <script src="firebase-auth.js" type="module"></script>
+</body>
+</html>

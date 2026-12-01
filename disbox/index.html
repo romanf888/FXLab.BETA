@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Disbox 2.0 — Cloud Officiel FXLab</title>
+  <link rel="icon" href="./favicon.ico" />
+  <style>
+    :root {
+      --bg: #000000;
+      --card: rgba(20, 22, 28, 0.78);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f5f5f7;
+      --muted: #98a0b3;
+      --accent: #00ffff;
+      --accent-2: #00d2d2;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top center, rgba(0, 255, 255, 0.08), transparent 55%), var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .upload-card {
+      width: 100%;
+      max-width: 540px;
+      background: var(--card);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 30px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 255, 255, 0.1);
+      animation: popIn 0.25s var(--ease);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.97) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .auth-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+      font-size: 0.84rem;
+    }
+    .auth-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .auth-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid var(--accent);
+      object-fit: cover;
+      background: rgba(0, 255, 255, 0.15);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .btn-google-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #171a22;
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .btn-google-mini:hover {
+      border-color: var(--accent);
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(0, 255, 255, 0.1);
+      border: 1px solid rgba(0, 255, 255, 0.25);
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+    .header p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .drop-zone {
+      border: 2px dashed rgba(0, 255, 255, 0.3);
+      border-radius: 18px;
+      padding: 32px 20px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.02);
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+      margin-bottom: 18px;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--accent);
+      background: rgba(0, 255, 255, 0.06);
+      transform: translateY(-2px);
+    }
+    .drop-icon {
+      font-size: 2.4rem;
+      margin-bottom: 8px;
+      display: block;
+    }
+    .drop-title {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+    .drop-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .file-pill {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(0, 255, 255, 0.08);
+      border: 1px solid rgba(0, 255, 255, 0.25);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.86rem;
+    }
+    .field {
+      margin-bottom: 18px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .field input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #090a0e;
+      color: #fff;
+      font-size: 0.95rem;
+    }
+    .field input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #000;
+      font-weight: 800;
+      font-size: 0.96rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-2);
+    }
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .progress-wrap {
+      display: none;
+      margin-top: 16px;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .progress-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #2563eb);
+      transition: width 0.2s ease;
+    }
+    .progress-text {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .result-box {
+      display: none;
+      margin-top: 20px;
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .result-box h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      color: #34d399;
+    }
+    .result-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .result-row input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #090a0e;
+      color: #fff;
+      font-size: 0.85rem;
+    }
+    .error-msg {
+      display: none;
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      font-size: 0.85rem;
+      text-align: center;
+    }
+    .dl-mode {
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <!-- Mode Upload -->
+  <div class="upload-card" id="uploadView">
+    <!-- Barre de synchronisation Google / FXLab Studio -->
+    <div class="auth-bar" id="authBar">
+      <div class="auth-user" id="authUserInfo">
+        <span class="auth-avatar">?</span>
+        <span style="color:var(--muted);">Non connecté à FXLab Studio</span>
+      </div>
+      <button type="button" class="btn-google-mini" id="googleLoginBtn" onclick="disboxGoogleLogin()">
+        <svg width="14" height="14" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.1 9 5 12 5z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z"/><path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.8 0-1.3.2-2.1.4-2.8L1.9 6.3C.7 8.7 0 10.3 0 12s.7 3.3 1.9 5.7l3.7-2.9z"/><path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.1-6.4-5.2L1.9 16C3.7 19.7 7.5 23 12 23z"/></svg>
+        Connexion Google
+      </button>
+    </div>
+
+    <div class="header">
+      <span class="badge">☁️ Cloud Officiel FXLab • Disbox 2.0</span>
+      <h1>Héberger un pack</h1>
+      <p>Déposez votre fichier pour générer un lien synchronisé avec votre compte FXLab Studio.</p>
+    </div>
+
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <span class="drop-icon">📦</span>
+      <div class="drop-title">Glissez-déposez votre fichier ici</div>
+      <div class="drop-sub">ou cliquez pour parcourir votre ordinateur (.zip, .rar, .mp4, .wav, etc.)</div>
+      <input type="file" id="fileInput" style="display:none" />
+    </div>
+
+    <div class="file-pill" id="filePill">
+      <span id="filePillName" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+      <span id="filePillSize" style="color:var(--accent);font-weight:700;flex-shrink:0;"></span>
+    </div>
+
+    <div class="field">
+      <label for="customFileName">Nom du fichier *</label>
+      <input type="text" id="customFileName" placeholder="Ex: MonPackTransitions.zip" />
+    </div>
+
+    <button id="uploadBtn" class="btn-primary" disabled onclick="startUpload()">Importer sur Disbox 2.0 🚀</button>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">Envoi en cours...</div>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+
+    <div class="result-box" id="resultBox">
+      <h3>✅ Fichier importé & synchronisé !</h3>
+      <div style="font-size:0.83rem;color:var(--muted);">Ce lien a été envoyé vers FXLab (vous pouvez aussi le copier manuellement) :</div>
+      <div class="result-row">
+        <input type="text" id="resultUrl" readonly />
+        <button type="button" class="btn-secondary" id="copyBtn" onclick="copyResultLink()">📋 Copier</button>
+      </div>
+      <button type="button" class="btn-secondary" onclick="resetUploader()" style="width:100%;margin-top:12px;">Importer un autre fichier</button>
+    </div>
+  </div>
+
+  <!-- Mode Téléchargement multi-parties (> 8 Mo) -->
+  <div class="upload-card dl-mode" id="downloadView" style="display:none;">
+    <div class="header">
+      <span class="badge">☁️ Disbox 2.0</span>
+      <h1 id="dlFileName">Téléchargement prêt</h1>
+      <p id="dlFileSize">Cliquez ci-dessous pour assembler et télécharger le fichier.</p>
+    </div>
+    <button id="dlStartBtn" class="btn-primary" onclick="downloadChunkedFile()">Télécharger le fichier ⬇️</button>
+    <div class="progress-wrap" id="dlProgressWrap">
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="dlProgressFill"></div></div>
+      <div class="progress-text" id="dlProgressText">Récupération...</div>
+    </div>
+    <div class="error-msg" id="dlErrorMsg"></div>
+  </div>
+
+  <script src="../firebase-config.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+    const WEBHOOK_URL = "https://discord.com/api/webhooks/1411319591732252793/G9e4hluz96waM-VpLNIWByjJ5cWLf66vT_zmPPM7lKnDZQnbVHbV-t9DcYfT0SKYptqr";
+    const CHUNK_SIZE = 8 * 1024 * 1024;
+
+    let currentFbUser = null;
+    let auth = null;
+
+    if (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey) {
+      try {
+        const app = initializeApp(window.FIREBASE_CONFIG);
+        auth = getAuth(app);
+        onAuthStateChanged(auth, (user) => {
+          currentFbUser = user;
+          updateAuthUI(user);
+        });
+      } catch (e) {
+        console.warn("Firebase Disbox init warning:", e);
+      }
+    }
+
+    function updateAuthUI(user) {
+      const infoEl = document.getElementById("authUserInfo");
+      const btnEl = document.getElementById("googleLoginBtn");
+      if (!infoEl || !btnEl) return;
+
+      if (user) {
+        const name = user.displayName || user.email || "Créateur";
+        const avatar = user.photoURL
+          ? `<img src="${user.photoURL}" class="auth-avatar" alt="${name}">`
+          : `<span class="auth-avatar">${name.charAt(0).toUpperCase()}</span>`;
+        infoEl.innerHTML = `${avatar}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Synchronisé : <strong>${name}</strong></span>`;
+        btnEl.style.display = "none";
+      } else {
+        infoEl.innerHTML = `<span class="auth-avatar">?</span><span style="color:var(--muted);">Connectez votre compte Google FXLab Studio</span>`;
+        btnEl.style.display = "inline-flex";
+      }
+    }
+
+    window.disboxGoogleLogin = async function () {
+      if (!auth) return;
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        const errBox = document.getElementById("errorMsg");
+        if (errBox) {
+          errBox.textContent = "Erreur connexion Google : " + err.message;
+          errBox.style.display = "block";
+        }
+      }
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const dlIds = params.get("dl");
+    if (dlIds) {
+      document.getElementById("uploadView").style.display = "none";
+      document.getElementById("downloadView").style.display = "block";
+      document.getElementById("dlFileName").textContent = params.get("name") || "Fichier Disbox";
+      const sz = Number(params.get("size") || 0);
+      document.getElementById("dlFileSize").textContent = sz ? formatBytes(sz) : "Prêt au téléchargement";
+    }
+
+    let selectedFile = null;
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+    const nameInput = document.getElementById("customFileName");
+    const uploadBtn = document.getElementById("uploadBtn");
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + " o";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " Ko";
+      return (bytes / (1024 * 1024)).toFixed(2) + " Mo";
+    }
+
+    function handleFileSelect(file) {
+      if (!file) return;
+      selectedFile = file;
+      document.getElementById("filePill").style.display = "flex";
+      document.getElementById("filePillName").textContent = "📄 " + file.name;
+      document.getElementById("filePillSize").textContent = formatBytes(file.size);
+      if (!nameInput.value.trim()) {
+        nameInput.value = file.name;
+      }
+      uploadBtn.disabled = false;
+      document.getElementById("errorMsg").style.display = "none";
+      document.getElementById("resultBox").style.display = "none";
+    }
+
+    fileInput.addEventListener("change", (e) => handleFileSelect(e.target.files[0]));
+    dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) handleFileSelect(e.dataTransfer.files[0]);
+    });
+
+    async function sendChunk(blob, filename) {
+      const fd = new FormData();
+      fd.append("payload_json", JSON.stringify({}));
+      fd.append("file", blob, filename);
+      const res = await fetch(WEBHOOK_URL + "?wait=true", { method: "POST", body: fd });
+      if (res.status === 429) {
+        const data = await res.json();
+        await new Promise(r => setTimeout(r, (data.retry_after || 1) * 1000));
+        return sendChunk(blob, filename);
+      }
+      if (!res.ok) throw new Error("Échec de l'envoi (" + res.status + ")");
+      return await res.json();
+    }
+
+    window.startUpload = async function () {
+      if (!selectedFile) return;
+      const finalName = (nameInput.value.trim() || selectedFile.name).replace(/[\\/:*?"<>|]/g, "_");
+      const errBox = document.getElementById("errorMsg");
+      const progWrap = document.getElementById("progressWrap");
+      const progFill = document.getElementById("progressFill");
+      const progText = document.getElementById("progressText");
+
+      errBox.style.display = "none";
+      document.getElementById("resultBox").style.display = "none";
+      uploadBtn.disabled = true;
+      progWrap.style.display = "block";
+      progFill.style.width = "0%";
+
+      try {
+        const totalChunks = Math.max(1, Math.ceil(selectedFile.size / CHUNK_SIZE));
+        const msgIds = [];
+        let directUrl = "";
+
+        for (let i = 0; i < totalChunks; i++) {
+          const start = i * CHUNK_SIZE;
+          const end = Math.min(selectedFile.size, start + CHUNK_SIZE);
+          const slice = selectedFile.slice(start, end);
+          const chunkName = totalChunks === 1 ? finalName : `${finalName}.part${i}`;
+
+          progText.textContent = `Envoi (${i + 1}/${totalChunks})...`;
+          const data = await sendChunk(slice, chunkName);
+          msgIds.push(data.id);
+          if (totalChunks === 1 && data.attachments?.[0]?.url) {
+            directUrl = data.attachments[0].url;
+          }
+          const pct = Math.round(((i + 1) / totalChunks) * 100);
+          progFill.style.width = pct + "%";
+        }
+
+        let shareUrl = directUrl;
+        if (!shareUrl) {
+          const base = window.location.origin + window.location.pathname;
+          shareUrl = `${base}?dl=${encodeURIComponent(msgIds.join(","))}&name=${encodeURIComponent(finalName)}&size=${selectedFile.size}`;
+        }
+
+        // Sauvegarder la correspondance URL -> messageIds Discord pour suppression synchronisée depuis FXLab Studio
+        const msgMap = JSON.parse(localStorage.getItem("fxlab_disbox_msg_map")) || {};
+        msgMap[shareUrl] = msgIds;
+        localStorage.setItem("fxlab_disbox_msg_map", JSON.stringify(msgMap));
+
+        // Envoyer le lien directement à l'onglet FXLab si ouvert
+        if (window.opener && !window.opener.closed) {
+          window.opener.postMessage({ type: "DISBOX_UPLOAD_DONE", url: shareUrl, msgIds }, "*");
+        }
+
+        document.getElementById("resultUrl").value = shareUrl;
+        document.getElementById("resultBox").style.display = "block";
+        progText.textContent = "Terminé !";
+      } catch (err) {
+        errBox.textContent = "Erreur lors de l'import : " + err.message;
+        errBox.style.display = "block";
+      } finally {
+        uploadBtn.disabled = false;
+      }
+    };
+
+    window.copyResultLink = function () {
+      const inp = document.getElementById("resultUrl");
+      inp.select();
+      navigator.clipboard.writeText(inp.value).then(() => {
+        const btn = document.getElementById("copyBtn");
+        btn.textContent = "✅ Copié !";
+        setTimeout(() => btn.textContent = "📋 Copier", 1800);
+      });
+    };
+
+    window.resetUploader = function () {
+      selectedFile = null;
+      fileInput.value = "";
+      nameInput.value = "";
+      uploadBtn.disabled = true;
+      document.getElementById("filePill").style.display = "none";
+      document.getElementById("progressWrap").style.display = "none";
+      document.getElementById("resultBox").style.display = "none";
+    };
+
+    window.downloadChunkedFile = async function () {
+      const ids = (params.get("dl") || "").split(",").filter(Boolean);
+      const fileName = params.get("name") || "pack_fxlab";
+      const progWrap = document.getElementById("dlProgressWrap");
+      const progFill = document.getElementById("dlProgressFill");
+      const progText = document.getElementById("dlProgressText");
+      const errBox = document.getElementById("dlErrorMsg");
+      const btn = document.getElementById("dlStartBtn");
+
+      btn.disabled = true;
+      progWrap.style.display = "block";
+      errBox.style.display = "none";
+
+      try {
+        const blobs = [];
+        for (let i = 0; i < ids.length; i++) {
+          progText.textContent = `Téléchargement (${i + 1}/${ids.length})...`;
+          const msgRes = await fetch(`${WEBHOOK_URL}/messages/${ids[i]}`);
+          if (!msgRes.ok) throw new Error("Fichier introuvable.");
+          const msg = await msgRes.json();
+          const attUrl = msg.attachments?.[0]?.url;
+          if (!attUrl) throw new Error("Pièce jointe manquante.");
+          const fileRes = await fetch(attUrl);
+          blobs.push(await fileRes.blob());
+          progFill.style.width = Math.round(((i + 1) / ids.length) * 100) + "%";
+        }
+        const finalBlob = new Blob(blobs);
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(finalBlob);
+        a.download = fileName;
+        a.click();
+        progText.textContent = "Téléchargement terminé !";
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = "block";
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>
