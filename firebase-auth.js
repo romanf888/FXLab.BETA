@@ -69,8 +69,13 @@ function getFollowedUsers() {
   }
 }
 
-function toggleFollowUser(targetUid, targetName, btn, targetPhoto) {
+async function toggleFollowUser(targetUid, targetName, btn, targetPhoto) {
   const currentUser = auth ? auth.currentUser : localService.currentUser;
+  if (!currentUser) {
+    alert("Connectez-vous pour vous abonner à un créateur !");
+    return;
+  }
+
   let following = getFollowedUsers();
   const index = following.findIndex(f => f.uid === targetUid);
   let isNowFollowing = false;
@@ -79,7 +84,7 @@ function toggleFollowUser(targetUid, targetName, btn, targetPhoto) {
     following.splice(index, 1);
     isNowFollowing = false;
   } else {
-    if (currentUser && currentUser.uid === targetUid) {
+    if (currentUser.uid === targetUid) {
       if (window.showToast) window.showToast("Vous ne pouvez pas vous abonner à votre propre compte.");
       return;
     }
@@ -94,47 +99,55 @@ function toggleFollowUser(targetUid, targetName, btn, targetPhoto) {
 
   localStorage.setItem('fxlab_following', JSON.stringify(following));
 
-  if (db && currentUser) {
-    setDoc(doc(db, "users", currentUser.uid), { following }, { merge: true })
-      .catch(err => console.warn("Erreur sync abonnements Firestore:", err));
-  }
-
-  // Mettre à jour le compteur d'abonnés du créateur (Firestore + cache local + UI instantanée)
-  const delta = isNowFollowing ? 1 : -1;
-  const subsMap = JSON.parse(localStorage.getItem('fxlab_creator_subs')) || {};
-  const subCountEl = document.getElementById('userSubCount');
-  const urlParams = new URLSearchParams(window.location.hash.split('?')[1] || window.location.search);
-  const viewingUid = urlParams.get('uid') || (currentUser ? currentUser.uid : null);
-
-  let baseCount = subsMap[targetUid] ?? 0;
-  if (subCountEl && viewingUid === targetUid) {
-    const domVal = parseInt(subCountEl.textContent, 10);
-    if (!Number.isNaN(domVal)) baseCount = domVal;
-  }
-  const newCount = Math.max(0, baseCount + delta);
-  subsMap[targetUid] = newCount;
-  localStorage.setItem('fxlab_creator_subs', JSON.stringify(subsMap));
-
-  if (subCountEl && viewingUid === targetUid) {
-    subCountEl.textContent = newCount;
-  }
-
-  // Mettre à jour le texte d'abonnés sur les cartes de packs visibles
-  document.querySelectorAll(`.pack-creator-row[data-author-id="${targetUid}"] .pack-sub-label`).forEach(el => {
-    el.textContent = `${newCount} abonné${newCount > 1 ? 's' : ''}`;
-  });
-
-  if (db && targetUid) {
-    setDoc(doc(db, "users", targetUid), {
-      subscribersCount: increment(delta)
-    }, { merge: true }).catch(err => console.warn("Erreur MAJ abonnés Firestore:", err));
-  }
-
   if (btn) {
     btn.textContent = isNowFollowing ? 'Abonné ✓' : '+ S\'abonner';
     btn.classList.toggle('btn-primary', !isNowFollowing);
     btn.classList.toggle('btn', isNowFollowing);
   }
+
+  if (db) {
+    setDoc(doc(db, "users", currentUser.uid), { following }, { merge: true })
+      .catch(err => console.warn("Erreur sync abonnements Firestore:", err));
+  }
+
+  // Calcul exact basé sur la liste réelle des UIDs abonnés (1 compte = max 1 abonné)
+  let newCount = 0;
+  if (db && targetUid) {
+    try {
+      const targetRef = doc(db, "users", targetUid);
+      const snap = await getDoc(targetRef);
+      let subsList = (snap.exists() && Array.isArray(snap.data().subscribers)) ? snap.data().subscribers : [];
+      subsList = subsList.filter(uid => uid && uid !== targetUid && uid !== currentUser.uid);
+      if (isNowFollowing) {
+        subsList.push(currentUser.uid);
+      }
+      newCount = subsList.length;
+      await setDoc(targetRef, {
+        subscribers: subsList,
+        subscribersCount: newCount
+      }, { merge: true });
+    } catch (err) {
+      console.warn("Erreur MAJ abonnés Firestore:", err);
+    }
+  } else {
+    const subsMap = JSON.parse(localStorage.getItem('fxlab_creator_subs')) || {};
+    newCount = Math.max(0, (subsMap[targetUid] || 0) + (isNowFollowing ? 1 : -1));
+  }
+
+  const subsMap = JSON.parse(localStorage.getItem('fxlab_creator_subs')) || {};
+  subsMap[targetUid] = newCount;
+  localStorage.setItem('fxlab_creator_subs', JSON.stringify(subsMap));
+
+  const subCountEl = document.getElementById('userSubCount');
+  const urlParams = new URLSearchParams(window.location.hash.split('?')[1] || window.location.search);
+  const viewingUid = urlParams.get('uid') || currentUser.uid;
+  if (subCountEl && viewingUid === targetUid) {
+    subCountEl.textContent = newCount;
+  }
+
+  document.querySelectorAll(`.pack-creator-row[data-author-id="${targetUid}"] .pack-sub-label`).forEach(el => {
+    el.textContent = `${newCount} abonné${newCount > 1 ? 's' : ''}`;
+  });
 
   if (window.showToast) {
     window.showToast(isNowFollowing ? `Vous suivez maintenant ${targetName}` : `Désabonné de ${targetName}`);
@@ -248,9 +261,10 @@ function updateNavUI(user) {
   const mobSlot = document.getElementById('mobileAuthSlot');
 
   if (user) {
+    const navInitial = (user.displayName || 'U').charAt(0).toUpperCase();
     const avatarHtml = user.photoURL 
-      ? `<img src="${user.photoURL}" alt="${user.displayName || 'Profil'}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);display:block;box-shadow:0 0 10px rgba(0,255,255,0.3);transition:transform 0.2s ease;">`
-      : `<span style="width:36px;height:36px;border-radius:50%;background:rgba(0,255,255,0.15);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:0.95rem;border:2px solid var(--accent);box-shadow:0 0 10px rgba(0,255,255,0.2);">${(user.displayName || 'U').charAt(0).toUpperCase()}</span>`;
+      ? `<img src="${user.photoURL}" referrerpolicy="no-referrer" alt="${user.displayName || 'Profil'}" onerror="this.outerHTML='<span style=\\'width:36px;height:36px;border-radius:50%;background:rgba(0,255,255,0.15);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:0.95rem;border:2px solid var(--accent);box-shadow:0 0 10px rgba(0,255,255,0.2);\\'>${navInitial}</span>'" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);display:block;box-shadow:0 0 10px rgba(0,255,255,0.3);transition:transform 0.2s ease;">`
+      : `<span style="width:36px;height:36px;border-radius:50%;background:rgba(0,255,255,0.15);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:0.95rem;border:2px solid var(--accent);box-shadow:0 0 10px rgba(0,255,255,0.2);">${navInitial}</span>`;
 
     const isAdmin = isAdminUser(user);
 
@@ -263,6 +277,9 @@ function updateNavUI(user) {
           <div class="create-menu" id="createMenu">
             <button class="create-menu-item" onclick="quickPublishPack()">
               <span>📦</span> Publier un preset
+            </button>
+            <button class="create-menu-item" onclick="quickPublishCreatorPost()">
+              <span>📝</span> Publier une actu profil
             </button>
             <button class="create-menu-item" onclick="quickCreateDiscussion()">
               <span>💬</span> Ouvrir un sujet Wiki
@@ -283,8 +300,8 @@ function updateNavUI(user) {
           <div class="profile-menu" id="profileMenu">
             <div class="profile-menu-header">
               ${user.photoURL 
-                ? `<img src="${user.photoURL}" alt="${user.displayName || 'Profil'}">` 
-                : `<div class="avatar-fallback">${(user.displayName || 'U').charAt(0).toUpperCase()}</div>`}
+                ? `<img src="${user.photoURL}" referrerpolicy="no-referrer" alt="${user.displayName || 'Profil'}" onerror="this.outerHTML='<div class=\\'avatar-fallback\\'>${navInitial}</div>'">` 
+                : `<div class="avatar-fallback">${navInitial}</div>`}
               <div class="profile-menu-info">
                 <h4>${user.displayName || 'Créateur'}</h4>
                 <span>${user.email || ''}</span>
@@ -300,6 +317,11 @@ function updateNavUI(user) {
               <button class="profile-menu-btn" onclick="openSettingsFromMenu()">
                 <span class="icon">⚙️</span> ${window.t ? window.t('menu_settings') : 'Paramètres du compte'}
               </button>
+              ${isAdmin ? `
+                <button class="profile-menu-btn" onclick="openAdminPanelFromMenu()" style="color:#fbbf24;">
+                  <span class="icon">👑</span> Panel Admin
+                </button>
+              ` : ''}
               <div class="profile-menu-divider"></div>
               <button class="profile-menu-btn logout" onclick="handleLogout()">
                 <span class="icon">🚪</span> ${window.t ? window.t('menu_logout') : 'Se déconnecter'}
@@ -346,7 +368,7 @@ function renderCreatorRowHtml(p) {
   const safePhoto = (p.authorPhoto || '').replace(/'/g, "\\'");
   const initial = authorName.charAt(0).toUpperCase();
   const avatarHtml = p.authorPhoto
-    ? `<img src="${p.authorPhoto}" alt="${authorName}" onerror="this.outerHTML='<span style=\\'width:24px;height:24px;border-radius:50%;background:rgba(0,255,255,0.15);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:0.72rem;border:1px solid var(--accent);flex-shrink:0;\\'>${initial}</span>'" style="width:24px;height:24px;border-radius:50%;object-fit:cover;border:1px solid var(--accent);flex-shrink:0;">`
+    ? `<img src="${p.authorPhoto}" referrerpolicy="no-referrer" alt="${authorName}" onerror="this.outerHTML='<span style=\\'width:24px;height:24px;border-radius:50%;background:rgba(0,255,255,0.15);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:0.72rem;border:1px solid var(--accent);flex-shrink:0;\\'>${initial}</span>'" style="width:24px;height:24px;border-radius:50%;object-fit:cover;border:1px solid var(--accent);flex-shrink:0;">`
     : `<span style="width:24px;height:24px;border-radius:50%;background:rgba(0,255,255,0.15);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:0.72rem;border:1px solid var(--accent);flex-shrink:0;">${initial}</span>`;
 
   const currentUser = auth ? auth.currentUser : localService.currentUser;
@@ -488,16 +510,21 @@ async function loadAllCommunityPacks() {
         console.warn("Erreur lecture infos créateur:", e);
       }
     }));
+    const curUser = auth ? auth.currentUser : localService.currentUser;
     allPacks.forEach(p => {
       const info = authorCache[p.authorId];
       if (info) {
-        if (!p.authorPhoto && info.photoURL) p.authorPhoto = info.photoURL;
-        p.authorSubs = Math.max(0, info.subscribersCount || 0);
+        if (info.photoURL) p.authorPhoto = info.photoURL;
+        p.authorSubs = Math.max(0, Array.isArray(info.subscribers) ? info.subscribers.length : (info.subscribersCount || 0));
+      }
+      if (!p.authorPhoto && curUser && p.authorId === curUser.uid && curUser.photoURL) {
+        p.authorPhoto = curUser.photoURL;
       }
     });
   }
 
   // Injecter dans la liste des presets globaux
+  window._allCommunityPacks = allPacks;
   if (window.setCommunityPresets) {
     window.setCommunityPresets(allPacks);
   }
@@ -538,7 +565,7 @@ async function loadAllCommunityPacks() {
         const loc = window.getLocalizedPackText ? window.getLocalizedPackText(p) : { title: p.title, desc: p.desc };
         const dlLabel = window.t ? window.t('btn_download') : 'Télécharger';
         return `
-          <article class="card ${p.category}">
+          <article class="card ${p.category} clickable-pack" onclick="if(!event.target.closest('button,a') && window.openModal) openModal('${p.id}')">
             <div class="thumb">
               <img src="${p.thumbnail}" alt="${loc.title}" loading="lazy">
               <span class="label">Communauté</span>
@@ -546,10 +573,11 @@ async function loadAllCommunityPacks() {
             <div class="content">
               <h4 class="title" data-pack-title="${p.id}">${loc.title}</h4>
               ${renderCreatorRowHtml(p)}
+              ${formatPackDatesHtml(p)}
               <p class="desc" data-pack-desc="${p.id}">${loc.desc}</p>
               <div class="compat-badges">${badgesHtml}</div>
               <div class="actions">
-                <button type="button" class="btn-primary" onclick="if(window.requestPackDownload) requestPackDownload('${p.id}', '${(p.downloadUrl || '').replace(/'/g, "\\'")}')">${dlLabel}</button>
+                <button type="button" class="btn-primary" onclick="event.stopPropagation(); if(window.requestPackDownload) requestPackDownload('${p.id}', '${(p.downloadUrl || '').replace(/'/g, "\\'")}')">${dlLabel}</button>
               </div>
             </div>
           </article>
@@ -577,6 +605,35 @@ if (auth) {
           if (data.likes && typeof data.likes === 'object') {
             localStorage.setItem('fxlab_likes', JSON.stringify(data.likes));
           }
+          // Vérifier si le compte est banni ou suspendu
+          if (!isAdminUser(user)) {
+            const isSuspended = data.status === 'suspended' && data.suspendedUntil && new Date(data.suspendedUntil) > new Date();
+            if (data.status === 'banned' || data.ipBanned) {
+              await signOut(auth);
+              alert("Accès refusé : votre compte ou votre adresse IP a été banni(e) par l'administrateur.");
+              return;
+            }
+            if (isSuspended) {
+              const untilStr = new Date(data.suspendedUntil).toLocaleDateString('fr-FR');
+              await signOut(auth);
+              alert(`Votre compte est temporairement suspendu jusqu'au ${untilStr}.`);
+              return;
+            }
+          }
+          // Enregistrer la dernière IP publique (non bloquant)
+          fetch('https://api.ipify.org?format=json').then(r => r.json()).then(async ipData => {
+            if (ipData?.ip) {
+              if (!isAdminUser(user)) {
+                const ipSnap = await getDoc(doc(db, "banned_ips", ipData.ip.replace(/\./g, '_')));
+                if (ipSnap.exists()) {
+                  await signOut(auth);
+                  alert("Accès refusé : votre adresse IP est bannie.");
+                  return;
+                }
+              }
+              setDoc(doc(db, "users", user.uid), { lastIp: ipData.ip }, { merge: true }).catch(() => {});
+            }
+          }).catch(() => {});
           // Synchroniser la photoURL Google vers Firestore si absente
           if (!data.photoURL && user.photoURL) {
             await setDoc(doc(db, "users", user.uid), { photoURL: user.photoURL }, { merge: true });
@@ -766,7 +823,7 @@ async function handlePageAuth(currentUser) {
     const subCountEl = document.getElementById('userSubCount');
     if (subCountEl) {
       const subsMap = JSON.parse(localStorage.getItem('fxlab_creator_subs')) || {};
-      const subCount = Math.max(0, targetUser.subscribersCount ?? subsMap[targetUid] ?? 0);
+      const subCount = Math.max(0, Array.isArray(targetUser.subscribers) ? targetUser.subscribers.length : (targetUser.subscribersCount ?? subsMap[targetUid] ?? 0));
       subCountEl.textContent = subCount;
     }
     
@@ -783,19 +840,30 @@ async function handlePageAuth(currentUser) {
       const pUrl = targetUser.photoURL || (isOwner && currentUser ? currentUser.photoURL : null);
       const initial = displayName.charAt(0).toUpperCase();
       if (pUrl) {
-        avatarEl.innerHTML = `<img src="${pUrl}" alt="${displayName}" onerror="this.outerHTML='<span>${initial}</span>'">`;
+        avatarEl.innerHTML = `<img src="${pUrl}" referrerpolicy="no-referrer" alt="${displayName}" onerror="this.outerHTML='<span>${initial}</span>'">`;
       } else {
         avatarEl.innerHTML = initial;
       }
     }
 
+    const bannerEl = document.getElementById('userBanner');
+    if (bannerEl) {
+      if (targetUser.bannerURL) {
+        bannerEl.style.backgroundImage = `url('${targetUser.bannerURL}')`;
+      } else {
+        bannerEl.style.backgroundImage = '';
+      }
+    }
+
     if (socialsEl) {
       let socialsHtml = '';
+      const ytSvg = `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF0000" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"/><path fill="#FFFFFF" d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>`;
+      const dcSvg = `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#5865F2" d="M20.317 4.3698a19.7913 19.7913 0 0 0-4.8851-1.5152.0741.0741 0 0 0-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 0 0-.0785-.037 19.7363 19.7363 0 0 0-4.8852 1.515.0699.0699 0 0 0-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 0 0 .0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 0 0 .0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 0 0-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 0 1-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 0 1 .0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 0 1 .0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 0 1-.0066.1276 12.2986 12.2986 0 0 1-1.873.8914.0766.0766 0 0 0-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 0 0 .0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 0 0 .0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 0 0-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z"/></svg>`;
       if (targetUser.youtube) {
-        socialsHtml += `<a href="${targetUser.youtube}" target="_blank" rel="noopener" class="social-tag">▶ YouTube</a>`;
+        socialsHtml += `<a href="${targetUser.youtube}" target="_blank" rel="noopener" class="social-tag" style="display:inline-flex;align-items:center;gap:7px;">${ytSvg} YouTube</a>`;
       }
       if (targetUser.discord) {
-        socialsHtml += `<span class="social-tag">💬 ${targetUser.discord}</span>`;
+        socialsHtml += `<span class="social-tag" style="display:inline-flex;align-items:center;gap:7px;">${dcSvg} ${targetUser.discord}</span>`;
       }
       socialsEl.innerHTML = socialsHtml;
     }
@@ -803,12 +871,14 @@ async function handlePageAuth(currentUser) {
     if (isOwner) {
       const editPseudo = document.getElementById('editPseudo');
       const editAvatar = document.getElementById('editAvatar');
+      const editBanner = document.getElementById('editBanner');
       const editBio = document.getElementById('editBio');
       const editYoutube = document.getElementById('editYoutube');
       const editDiscord = document.getElementById('editDiscord');
 
       if (editPseudo) editPseudo.value = targetUser.displayName || '';
       if (editAvatar) editAvatar.value = targetUser.photoURL || '';
+      if (editBanner) editBanner.value = targetUser.bannerURL || '';
       if (editBio) editBio.value = targetUser.bio || '';
       if (editYoutube) editYoutube.value = targetUser.youtube || '';
       if (editDiscord) editDiscord.value = targetUser.discord || '';
@@ -817,8 +887,197 @@ async function handlePageAuth(currentUser) {
     nameEl.textContent = "Créateur inconnu";
   }
 
+  loadCreatorProfilePosts(targetUid, targetUser, isOwner);
+  loadCreatorWikiPosts(targetUid);
   loadCreatorPacks(targetUid);
 }
+
+window.switchProfileTab = function (tabName, btn) {
+  document.querySelectorAll('#profileYtTabs .profile-yt-tab').forEach(b => b.classList.toggle('active', b === btn));
+  ['home', 'packs', 'wiki', 'articles'].forEach(t => {
+    const pane = document.getElementById('profileTab-' + t);
+    if (pane) pane.style.display = t === tabName ? 'block' : 'none';
+  });
+};
+
+async function loadCreatorWikiPosts(userId) {
+  const container = document.getElementById('creatorWikiList');
+  if (!container || !userId) return;
+
+  let discussions = [];
+  if (db) {
+    try {
+      const q = query(collection(db, "wiki_discussions"), where("authorId", "==", userId));
+      const snap = await getDocs(q);
+      snap.forEach(d => discussions.push({ id: d.id, ...d.data() }));
+    } catch (e) {
+      console.warn("Erreur lecture wiki profil:", e);
+    }
+  }
+  if (discussions.length === 0) {
+    const localList = JSON.parse(localStorage.getItem('fxlab_wiki_discussions')) || [];
+    discussions = localList.filter(d => d.authorId === userId);
+  }
+
+  if (discussions.length === 0) {
+    const emptyWiki = `
+      <div style="text-align: center; padding: 32px; background: #0c0e12; border-radius: 16px; border: 1px dashed var(--card-border);">
+        <p style="font-size: 1.05rem; color: #fff; margin-bottom: 6px;">Aucun post Wiki pour le moment</p>
+        <p style="color: var(--muted); margin: 0;">Ce créateur n'a pas encore ouvert de discussion dans le Wiki Communautaire.</p>
+      </div>
+    `;
+    container.innerHTML = emptyWiki;
+    const homeWiki = document.getElementById('profileHomeWikiGrid');
+    if (homeWiki) homeWiki.innerHTML = emptyWiki;
+    return;
+  }
+
+  const renderWikiItem = (d) => `
+    <div class="wiki-card" style="background:#101217; border:1px solid var(--card-border); border-radius:16px; padding:18px; margin-bottom:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span class="badge-tag" style="background:rgba(0,255,255,0.1); border-color:rgba(0,255,255,0.3); color:var(--accent);"># ${d.category}</span>
+        <span style="font-size:0.8rem; color:#7d8495;">💬 ${(d.replies || []).length} réponse(s)</span>
+      </div>
+      <h4 style="margin:0 0 8px; font-size:1.1rem; color:#fff;">${d.title}</h4>
+      <p style="color:var(--muted); font-size:0.9rem; margin:0 0 12px;">${d.content}</p>
+      <button type="button" class="btn" onclick="navigateTo('wiki')" style="padding:6px 12px; font-size:0.8rem;">Voir dans le Wiki</button>
+    </div>
+  `;
+
+  container.innerHTML = discussions.map(renderWikiItem).join('');
+  const homeWiki = document.getElementById('profileHomeWikiGrid');
+  if (homeWiki) {
+    homeWiki.innerHTML = discussions.slice(0, 2).map(renderWikiItem).join('');
+  }
+}
+
+// ==================== ARTICLES PERSONNELS DU CRÉATEUR (UNIQUEMENT SUR LE PROFIL) ====================
+window.toggleCreatorPostForm = function () {
+  const box = document.getElementById('creatorPostBox');
+  const editBox = document.getElementById('editProfileBox');
+  const pubBox = document.getElementById('publishBox');
+  if (editBox) editBox.style.display = 'none';
+  if (pubBox) pubBox.style.display = 'none';
+  if (!box) return;
+  box.style.display = box.style.display === 'block' ? 'none' : 'block';
+  if (box.style.display === 'block') box.scrollIntoView({ behavior: 'smooth' });
+};
+
+async function loadCreatorProfilePosts(userId, targetUser, isOwner) {
+  const section = document.getElementById('creatorPostsSection');
+  const listEl = document.getElementById('creatorPostsList');
+  if (!section || !listEl || !userId) return;
+
+  let posts = [];
+  if (targetUser && Array.isArray(targetUser.profilePosts)) {
+    posts = targetUser.profilePosts;
+  } else {
+    posts = JSON.parse(localStorage.getItem(`fxlab_profile_posts_${userId}`)) || [];
+  }
+
+  const homeArt = document.getElementById('profileHomeArticlesGrid');
+  if (posts.length === 0) {
+    const emptyArt = `
+      <div style="text-align: center; padding: 32px; background: #0c0e12; border-radius: 16px; border: 1px dashed var(--card-border);">
+        <p style="font-size: 1.05rem; color: #fff; margin-bottom: 6px;">Aucun article publié sur ce profil</p>
+        <p style="color: var(--muted); margin: 0;">Les actus et tutoriels personnels du créateur apparaîtront ici.</p>
+      </div>
+    `;
+    listEl.innerHTML = emptyArt;
+    if (homeArt) homeArt.innerHTML = emptyArt;
+    return;
+  }
+
+  section.style.display = 'block';
+  const renderPost = (post) => {
+    const dStr = post.createdAt ? new Date(post.createdAt).toLocaleDateString('fr-FR') : 'Récemment';
+    const delBtn = isOwner
+      ? `<button type="button" class="btn" onclick="handleDeleteCreatorPost('${post.id}')" style="padding:4px 10px; font-size:0.75rem; color:#ef4444; border-color:rgba(239,68,68,0.3);">🗑️ Supprimer</button>`
+      : '';
+    return `
+      <article class="article-card">
+        <div class="article-inner">
+          <div class="article-meta-row">
+            <span class="article-tag">${post.tag || 'Actu Créateur'}</span>
+            <span class="article-date">📅 ${dStr}</span>
+          </div>
+          <h4>${post.title}</h4>
+          <p>${post.content}</p>
+          ${delBtn ? `<div style="margin-top:10px;">${delBtn}</div>` : ''}
+        </div>
+      </article>
+    `;
+  };
+  listEl.innerHTML = posts.map(renderPost).join('');
+  if (homeArt) {
+    homeArt.innerHTML = posts.slice(0, 2).map(renderPost).join('');
+  }
+}
+
+window.handleCreateCreatorPost = async function (e) {
+  e.preventDefault();
+  const currentUser = auth ? auth.currentUser : localService.currentUser;
+  if (!currentUser) return;
+
+  const title = document.getElementById('creatorPostTitle')?.value.trim();
+  const tag = document.getElementById('creatorPostTag')?.value.trim() || 'Actu Créateur';
+  const content = document.getElementById('creatorPostContent')?.value.trim();
+  if (!title || !content) return;
+
+  const newPost = {
+    id: 'cpost_' + Date.now(),
+    title,
+    tag,
+    content,
+    createdAt: new Date().toISOString()
+  };
+
+  try {
+    let posts = JSON.parse(localStorage.getItem(`fxlab_profile_posts_${currentUser.uid}`)) || [];
+    if (db) {
+      const snap = await getDoc(doc(db, "users", currentUser.uid));
+      if (snap.exists() && Array.isArray(snap.data().profilePosts)) {
+        posts = snap.data().profilePosts;
+      }
+      posts = [newPost, ...posts];
+      await setDoc(doc(db, "users", currentUser.uid), { profilePosts: posts }, { merge: true });
+    } else {
+      posts = [newPost, ...posts];
+    }
+    localStorage.setItem(`fxlab_profile_posts_${currentUser.uid}`, JSON.stringify(posts));
+
+    document.getElementById('createCreatorPostForm')?.reset();
+    document.getElementById('creatorPostBox').style.display = 'none';
+    if (window.showToast) window.showToast("Article publié sur votre profil ! 📝");
+    handlePageAuth(currentUser);
+  } catch (err) {
+    alert("Erreur lors de la publication : " + err.message);
+  }
+};
+
+window.handleDeleteCreatorPost = async function (postId) {
+  const currentUser = auth ? auth.currentUser : localService.currentUser;
+  if (!currentUser) return;
+
+  try {
+    let posts = JSON.parse(localStorage.getItem(`fxlab_profile_posts_${currentUser.uid}`)) || [];
+    if (db) {
+      const snap = await getDoc(doc(db, "users", currentUser.uid));
+      if (snap.exists() && Array.isArray(snap.data().profilePosts)) {
+        posts = snap.data().profilePosts;
+      }
+    }
+    posts = posts.filter(p => p.id !== postId);
+    if (db) {
+      await setDoc(doc(db, "users", currentUser.uid), { profilePosts: posts }, { merge: true });
+    }
+    localStorage.setItem(`fxlab_profile_posts_${currentUser.uid}`, JSON.stringify(posts));
+    if (window.showToast) window.showToast("Article du profil supprimé.");
+    handlePageAuth(currentUser);
+  } catch (err) {
+    alert("Erreur suppression : " + err.message);
+  }
+};
 
 // Mise à jour du profil utilisateur
 window.handleUpdateProfile = async function (e) {
@@ -828,6 +1087,7 @@ window.handleUpdateProfile = async function (e) {
 
   const pseudo = document.getElementById('editPseudo').value.trim();
   const avatarUrl = document.getElementById('editAvatar').value.trim();
+  const bannerUrl = (document.getElementById('editBanner')?.value || '').trim();
   const bio = document.getElementById('editBio').value.trim();
   const youtube = document.getElementById('editYoutube').value.trim();
   const discord = document.getElementById('editDiscord').value.trim();
@@ -835,6 +1095,7 @@ window.handleUpdateProfile = async function (e) {
   const updateData = {
     displayName: pseudo || currentUser.displayName,
     photoURL: avatarUrl || null,
+    bannerURL: bannerUrl || null,
     bio: bio,
     youtube: youtube || null,
     discord: discord || null
@@ -868,11 +1129,108 @@ window.handleUpdateProfile = async function (e) {
   }
 };
 
+let currentProfileSort = 'recent';
+let currentProfileOwnerId = null;
+
+function formatPackDatesHtml(p) {
+  const pubDate = p.createdAt ? new Date(p.createdAt).toLocaleDateString('fr-FR') : 'Récemment';
+  const updDate = p.updatedAt ? new Date(p.updatedAt).toLocaleDateString('fr-FR') : null;
+  return `
+    <div class="pack-dates-row">
+      <span>📅 Publié le ${pubDate}</span>
+      ${updDate ? `<span>🔄 MAJ le ${updDate}</span>` : ''}
+    </div>
+  `;
+}
+window.formatPackDatesHtml = formatPackDatesHtml;
+
+window.setProfilePackSort = function (mode, btn) {
+  currentProfileSort = mode || 'recent';
+  document.querySelectorAll('#profileSortTabs .filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+  renderCreatorPacksGrid(window._creatorPacksCache || [], currentProfileOwnerId);
+};
+
+function renderCreatorPacksGrid(packs, userId) {
+  const grid = document.getElementById('userPacksGrid');
+  if (!grid) return;
+
+  if (!packs || packs.length === 0) {
+    grid.innerHTML = `
+      <div style="grid-column: 1/-1; text-align: center; padding: 40px; background: #0c0e12; border-radius: 16px; border: 1px dashed var(--card-border);">
+        <p style="font-size: 1.1rem; color: #fff; margin-bottom: 6px;">Aucun pack publié pour le moment</p>
+        <p style="color: var(--muted); margin: 0;">Ce créateur n'a pas encore partagé de ressources publiquement.</p>
+      </div>
+    `;
+    return;
+  }
+
+  const currentUser = auth ? auth.currentUser : localService.currentUser;
+  const canManage = currentUser && (currentUser.uid === userId || isAdminUser(currentUser));
+
+  const renderCard = (p) => {
+    const badgesHtml = (p.compatibility || []).map(c => `<span class="badge-tag">${c}</span>`).join('');
+    const loc = window.getLocalizedPackText ? window.getLocalizedPackText(p) : { title: p.title, desc: p.desc };
+    const dlLabel = window.t ? window.t('btn_download') : 'Télécharger';
+    const editLabel = window.t ? window.t('btn_edit') : '✏️ Modifier';
+    const delLabel = window.t ? window.t('btn_delete') : '🗑️ Supprimer';
+    const manageHtml = canManage ? `
+      <button type="button" class="btn" onclick="event.stopPropagation(); openEditPack('${p.id}')" style="padding:8px 12px; font-size:0.85rem;">${editLabel}</button>
+      <button type="button" class="btn" onclick="event.stopPropagation(); handleDeletePack('${p.id}')" style="padding:8px 12px; font-size:0.85rem; color:#ef4444; border-color:rgba(239,68,68,0.3);">${delLabel}</button>
+    ` : '';
+    return `
+      <article class="card ${p.category} clickable-pack" onclick="if(!event.target.closest('button,a') && window.openModal) openModal('${p.id}')">
+        <div class="thumb">
+          <img src="${p.thumbnail}" alt="${loc.title}" loading="lazy">
+          <span class="label">Créateur</span>
+        </div>
+        <div class="content">
+          <h4 class="title" data-pack-title="${p.id}">${loc.title}</h4>
+          ${formatPackDatesHtml(p)}
+          <p class="desc" data-pack-desc="${p.id}">${loc.desc}</p>
+          <div class="compat-badges">${badgesHtml}</div>
+          <div class="actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-primary" onclick="event.stopPropagation(); if(window.requestPackDownload) requestPackDownload('${p.id}', '${(p.downloadUrl || '').replace(/'/g, "\\'")}')">${dlLabel}</button>
+            ${manageHtml}
+          </div>
+        </div>
+      </article>
+    `;
+  };
+
+  const sorted = [...packs];
+  if (currentProfileSort === 'name') {
+    sorted.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+    grid.innerHTML = sorted.map(renderCard).join('');
+  } else if (currentProfileSort === 'category') {
+    const catLabels = {
+      transitions: '✨ Effets & Transitions',
+      packs: '🎬 Packs de montage',
+      sons: '🎵 Sons & Musiques',
+      polices: '🔤 Polices',
+      images: '🖼️ Images & Miniature'
+    };
+    const grouped = {};
+    sorted.forEach(p => {
+      const cat = p.category || 'autres';
+      if (!grouped[cat]) grouped[cat] = [];
+      grouped[cat].push(p);
+    });
+    grid.innerHTML = Object.entries(grouped).map(([cat, items]) => `
+      <h4 class="profile-category-group-title">${catLabels[cat] || cat} (${items.length})</h4>
+      ${items.map(renderCard).join('')}
+    `).join('');
+  } else {
+    sorted.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    grid.innerHTML = sorted.map(renderCard).join('');
+  }
+}
+
 async function loadCreatorPacks(userId) {
   const grid = document.getElementById('userPacksGrid');
   const countEl = document.getElementById('userPackCount');
   if (!grid) return;
 
+  currentProfileOwnerId = userId;
   let packs = [];
 
   if (db) {
@@ -893,48 +1251,41 @@ async function loadCreatorPacks(userId) {
 
   window._creatorPacksCache = packs;
   if (countEl) countEl.textContent = packs.length;
+  renderCreatorPacksGrid(packs, userId);
 
-  if (packs.length === 0) {
-    grid.innerHTML = `
-      <div style="grid-column: 1/-1; text-align: center; padding: 40px; background: #0c0e12; border-radius: 16px; border: 1px dashed var(--card-border);">
-        <p style="font-size: 1.1rem; color: #fff; margin-bottom: 6px;">Aucun pack publié pour le moment</p>
-        <p style="color: var(--muted); margin: 0;">Ce créateur n'a pas encore partagé de ressources publiquement.</p>
-      </div>
-    `;
-    return;
+  const homeGrid = document.getElementById('profileHomePacksGrid');
+  if (homeGrid) {
+    if (packs.length === 0) {
+      homeGrid.innerHTML = `
+        <div style="grid-column: 1/-1; text-align: center; padding: 40px; background: #0c0e12; border-radius: 16px; border: 1px dashed var(--card-border);">
+          <p style="font-size: 1.05rem; color: #fff; margin-bottom: 6px;">Aucun pack publié pour le moment</p>
+          <p style="color: var(--muted); margin: 0;">Les dernières créations apparaîtront ici.</p>
+        </div>
+      `;
+    } else {
+      const recent = [...packs].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 3);
+      const dlLabel = window.t ? window.t('btn_download') : 'Télécharger';
+      homeGrid.innerHTML = recent.map(p => {
+        const loc = window.getLocalizedPackText ? window.getLocalizedPackText(p) : { title: p.title, desc: p.desc };
+        return `
+          <article class="card ${p.category} clickable-pack" onclick="if(!event.target.closest('button,a') && window.openModal) openModal('${p.id}')">
+            <div class="thumb">
+              <img src="${p.thumbnail}" alt="${loc.title}" loading="lazy">
+              <span class="label">Créateur</span>
+            </div>
+            <div class="content">
+              <h4 class="title" data-pack-title="${p.id}">${loc.title}</h4>
+              ${formatPackDatesHtml(p)}
+              <p class="desc" data-pack-desc="${p.id}">${loc.desc}</p>
+              <div class="actions">
+                <button type="button" class="btn-primary" onclick="event.stopPropagation(); if(window.requestPackDownload) requestPackDownload('${p.id}', '${(p.downloadUrl || '').replace(/'/g, "\\'")}')">${dlLabel}</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
   }
-
-  const currentUser = auth ? auth.currentUser : localService.currentUser;
-  const canManage = currentUser && (currentUser.uid === userId || isAdminUser(currentUser));
-
-  grid.innerHTML = packs.map(p => {
-    const badgesHtml = (p.compatibility || []).map(c => `<span class="badge-tag">${c}</span>`).join('');
-    const loc = window.getLocalizedPackText ? window.getLocalizedPackText(p) : { title: p.title, desc: p.desc };
-    const dlLabel = window.t ? window.t('btn_download') : 'Télécharger';
-    const editLabel = window.t ? window.t('btn_edit') : '✏️ Modifier';
-    const delLabel = window.t ? window.t('btn_delete') : '🗑️ Supprimer';
-    const manageHtml = canManage ? `
-      <button type="button" class="btn" onclick="openEditPack('${p.id}')" style="padding:8px 12px; font-size:0.85rem;">${editLabel}</button>
-      <button type="button" class="btn" onclick="handleDeletePack('${p.id}')" style="padding:8px 12px; font-size:0.85rem; color:#ef4444; border-color:rgba(239,68,68,0.3);">${delLabel}</button>
-    ` : '';
-    return `
-      <article class="card ${p.category}">
-        <div class="thumb">
-          <img src="${p.thumbnail}" alt="${loc.title}" loading="lazy">
-          <span class="label">Créateur</span>
-        </div>
-        <div class="content">
-          <h4 class="title" data-pack-title="${p.id}">${loc.title}</h4>
-          <p class="desc" data-pack-desc="${p.id}">${loc.desc}</p>
-          <div class="compat-badges">${badgesHtml}</div>
-          <div class="actions" style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn-primary" onclick="if(window.requestPackDownload) requestPackDownload('${p.id}', '${(p.downloadUrl || '').replace(/'/g, "\\'")}')">${dlLabel}</button>
-            ${manageHtml}
-          </div>
-        </div>
-      </article>
-    `;
-  }).join('');
 }
 
 // Ouvrir le formulaire pré-rempli pour modifier un pack
@@ -1019,6 +1370,7 @@ window.handleDeletePack = async function (packId) {
     loadCreatorPacks(currentUser.uid);
     loadAllCommunityPacks();
     if (window.renderStudioDashboard) window.renderStudioDashboard();
+    if (window.renderAdminPanel) window.renderAdminPanel();
   } catch (err) {
     alert("Erreur lors de la suppression : " + err.message);
   }
@@ -1233,8 +1585,8 @@ window.handleCreateArticle = async function (e) {
 
     if (window.showToast) window.showToast("Article publié avec succès ! 📰");
     document.getElementById('createArticleForm').reset();
-    document.getElementById('adminPostArticleBox').style.display = 'none';
     loadArticles();
+    if (window.renderAdminPanel) window.renderAdminPanel();
   } catch (err) {
     alert("Erreur lors de la publication de l'article : " + err.message);
   }
@@ -1397,8 +1749,108 @@ window.handleReplyWiki = async function(discId) {
   }
 };
 
+// ==================== RECHERCHE UTILISATEURS INSCRITS (ABONNEMENTS) ====================
+async function loadAllRegisteredUsers(forceRefresh = false) {
+  if (window._allUsersCache && !forceRefresh) return window._allUsersCache;
+  let users = [];
+  if (db) {
+    try {
+      const snap = await getDocs(collection(db, "users"));
+      snap.forEach(d => {
+        const data = d.data();
+        if (data && (data.displayName || data.email)) {
+          users.push({ uid: d.id, ...data });
+        }
+      });
+    } catch (e) {
+      console.warn("Erreur lecture liste utilisateurs Firestore:", e);
+    }
+  }
+  const localUsers = JSON.parse(localStorage.getItem('fxlab_users')) || [];
+  localUsers.forEach(lu => {
+    if (!users.find(u => u.uid === lu.uid)) {
+      users.push(lu);
+    }
+  });
+  window._allUsersCache = users;
+  return users;
+}
+
+window.handleCreatorSearch = async function (rawQuery) {
+  const resultsBox = document.getElementById('creatorSearchResults');
+  if (!resultsBox) return;
+  const q = (rawQuery || '').trim().toLowerCase();
+
+  if (!q) {
+    resultsBox.style.display = 'none';
+    resultsBox.innerHTML = '';
+    return;
+  }
+
+  const users = await loadAllRegisteredUsers();
+  const currentUser = auth ? auth.currentUser : localService.currentUser;
+  const following = getFollowedUsers();
+
+  const matches = users
+    .filter(u => {
+      if (currentUser && u.uid === currentUser.uid) return false;
+      const name = (u.displayName || '').toLowerCase();
+      return name.includes(q);
+    })
+    .sort((a, b) => {
+      const aStarts = (a.displayName || '').toLowerCase().startsWith(q) ? 0 : 1;
+      const bStarts = (b.displayName || '').toLowerCase().startsWith(q) ? 0 : 1;
+      return aStarts - bStarts || (a.displayName || '').localeCompare(b.displayName || '');
+    })
+    .slice(0, 12);
+
+  resultsBox.style.display = 'flex';
+  if (matches.length === 0) {
+    resultsBox.innerHTML = `<div style="padding:14px; text-align:center; color:var(--muted); font-size:0.88rem;">Aucun utilisateur inscrit trouvé pour « ${rawQuery} ».</div>`;
+    return;
+  }
+
+  resultsBox.innerHTML = matches.map(u => {
+    const name = u.displayName || 'Créateur';
+    const safeName = name.replace(/'/g, "\\'");
+    const safePhoto = (u.photoURL || '').replace(/'/g, "\\'");
+    const initial = name.charAt(0).toUpperCase();
+    const subCount = Math.max(0, Array.isArray(u.subscribers) ? u.subscribers.length : (u.subscribersCount || 0));
+    const isFollowed = following.some(f => f.uid === u.uid);
+    const avatarHtml = u.photoURL
+      ? `<img src="${u.photoURL}" referrerpolicy="no-referrer" alt="${name}" onerror="this.outerHTML='<span style=\\'width:38px;height:38px;border-radius:50%;background:rgba(0,255,255,0.15);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;font-weight:800;border:1.5px solid var(--accent);flex-shrink:0;\\'>${initial}</span>'" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:1.5px solid var(--accent);flex-shrink:0;">`
+      : `<span style="width:38px;height:38px;border-radius:50%;background:rgba(0,255,255,0.15);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;font-weight:800;border:1.5px solid var(--accent);flex-shrink:0;">${initial}</span>`;
+
+    return `
+      <div class="creator-search-item">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0; cursor:pointer;" onclick="navigateTo('profile','','${u.uid}')">
+          ${avatarHtml}
+          <div style="min-width:0;">
+            <div style="color:#fff; font-weight:700; font-size:0.92rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${name}</div>
+            <div style="color:var(--muted); font-size:0.75rem;">${subCount} abonné${subCount > 1 ? 's' : ''}</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-shrink:0;">
+          <button type="button" class="btn" onclick="navigateTo('profile','','${u.uid}')" style="padding:6px 10px; font-size:0.78rem;">Voir profil</button>
+          <button type="button" class="${isFollowed ? 'btn' : 'btn-primary'}" onclick="toggleFollowUser('${u.uid}', '${safeName}', this, '${safePhoto}')" style="padding:6px 12px; font-size:0.78rem;">
+            ${isFollowed ? 'Abonné ✓' : '+ S\'abonner'}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+};
+
+document.addEventListener('click', (e) => {
+  const box = document.getElementById('creatorSearchResults');
+  if (box && !e.target.closest('.creator-search-box')) {
+    box.style.display = 'none';
+  }
+});
+
 // ==================== RENDU DE LA PAGE ABONNEMENTS ====================
 window.renderSubscriptionsPage = async function() {
+  loadAllRegisteredUsers(true);
   const grid = document.getElementById('subscriptionsGrid');
   if (!grid) return;
 
@@ -1462,7 +1914,7 @@ window.renderSubscriptionsPage = async function() {
     const safeName = (f.name || 'Créateur').replace(/'/g, "\\'");
     const initial = (f.name || 'C').charAt(0).toUpperCase();
     const avatarHtml = f.photoURL
-      ? `<img src="${f.photoURL}" alt="${f.name}" onerror="this.outerHTML='<span>${initial}</span>'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
+      ? `<img src="${f.photoURL}" referrerpolicy="no-referrer" alt="${f.name}" onerror="this.outerHTML='<span>${initial}</span>'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
       : initial;
     const subCount = Math.max(0, f.subscribersCount || 0);
     return `
@@ -1658,4 +2110,453 @@ window.switchChartTab = function (metric, btn) {
   document.querySelectorAll('.studio-chart-tab').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
   renderStudioChartBars(window._studioMyPacks || [], metric);
+};
+
+// ==================== PARAMÈTRES COMPLETS DU COMPTE ====================
+window.loadAccountSettings = async function () {
+  const currentUser = auth ? auth.currentUser : localService.currentUser;
+  const langSel = document.getElementById('settingsLangSelect');
+  if (langSel && window.getCurrentLang) {
+    langSel.value = window.getCurrentLang();
+  }
+
+  if (!currentUser) return;
+
+  let userData = {
+    displayName: currentUser.displayName || '',
+    email: currentUser.email || '',
+    photoURL: currentUser.photoURL || '',
+    bio: currentUser.bio || ''
+  };
+
+  if (db) {
+    try {
+      const snap = await getDoc(doc(db, "users", currentUser.uid));
+      if (snap.exists()) {
+        userData = { ...userData, ...snap.data() };
+      }
+    } catch (e) {
+      console.warn("Erreur lecture paramètres Firestore:", e);
+    }
+  } else {
+    const localData = await localService.getUser(currentUser.uid);
+    if (localData) userData = { ...userData, ...localData };
+  }
+
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val || '';
+  };
+
+  setVal('setPseudo', userData.displayName);
+  setVal('setEmail', userData.email);
+  setVal('setFirstName', userData.firstName);
+  setVal('setLastName', userData.lastName);
+  setVal('setPhone', userData.phone);
+  setVal('setAvatar', userData.photoURL);
+  setVal('setYoutube', userData.youtube);
+  setVal('setDiscord', userData.discord);
+  setVal('setBio', userData.bio);
+
+  const badge = document.getElementById('settingsRoleBadge');
+  if (badge) {
+    const isAdmin = isAdminUser(currentUser);
+    badge.innerHTML = isAdmin
+      ? (window.t ? window.t('profile_admin') : '👑 Administrateur')
+      : (window.t ? window.t('profile_member') : 'Membre créateur');
+    badge.style.borderColor = isAdmin ? '#fbbf24' : 'rgba(255,255,255,0.1)';
+    badge.style.color = isAdmin ? '#fbbf24' : 'inherit';
+  }
+};
+
+window.handleSaveAccountSettings = async function (e) {
+  e.preventDefault();
+  const currentUser = auth ? auth.currentUser : localService.currentUser;
+  if (!currentUser) {
+    alert("Vous devez être connecté pour modifier vos paramètres.");
+    return;
+  }
+
+  const getVal = (id) => (document.getElementById(id)?.value || '').trim();
+  const displayName = getVal('setPseudo') || currentUser.displayName || 'Créateur';
+  const email = getVal('setEmail') || currentUser.email || '';
+  const firstName = getVal('setFirstName');
+  const lastName = getVal('setLastName');
+  const phone = getVal('setPhone');
+  const photoURL = getVal('setAvatar');
+  const youtube = getVal('setYoutube');
+  const discord = getVal('setDiscord');
+  const bio = getVal('setBio');
+
+  const updates = {
+    displayName,
+    email,
+    firstName,
+    lastName,
+    phone,
+    photoURL,
+    youtube,
+    discord,
+    bio,
+    updatedAt: new Date().toISOString()
+  };
+
+  try {
+    if (auth && auth.currentUser) {
+      await updateProfile(auth.currentUser, {
+        displayName,
+        photoURL: photoURL || null
+      });
+    }
+    if (db) {
+      await setDoc(doc(db, "users", currentUser.uid), updates, { merge: true });
+    } else {
+      await localService.updateUser(currentUser.uid, updates);
+    }
+
+    currentUser.displayName = displayName;
+    currentUser.photoURL = photoURL;
+    currentUser.bio = bio;
+
+    updateNavUI(currentUser);
+    handlePageAuth(currentUser);
+    if (window.showToast) window.showToast("Paramètres du compte enregistrés ! ⚙️");
+  } catch (err) {
+    alert("Erreur lors de l'enregistrement des paramètres : " + err.message);
+  }
+};
+
+// Envoi du formulaire Contact (Firestore + email vers romanferriere4@gmail.com)
+window.handleContactSubmit = async function (e) {
+  e.preventDefault();
+  const name = document.getElementById('contact-nom')?.value.trim();
+  const email = document.getElementById('contact-email')?.value.trim();
+  const subject = document.getElementById('contact-subject')?.value || 'Autre';
+  const message = document.getElementById('contact-message')?.value.trim();
+
+  if (!name || !email || !message) return;
+
+  const submitBtn = document.querySelector('#contactForm button[type="submit"]');
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Envoi en cours...";
+  }
+
+  const currentUser = auth ? auth.currentUser : localService.currentUser;
+  const payload = {
+    name,
+    email,
+    subject,
+    message,
+    uid: currentUser ? currentUser.uid : null,
+    createdAt: new Date().toISOString()
+  };
+
+  try {
+    // 1. Sauvegarde immédiate dans Firestore / localStorage
+    if (db) {
+      await addDoc(collection(db, "contacts"), payload);
+    } else {
+      const list = JSON.parse(localStorage.getItem('fxlab_contacts')) || [];
+      list.unshift(payload);
+      localStorage.setItem('fxlab_contacts', JSON.stringify(list));
+    }
+
+    // 2. Envoi direct via FormSubmit (clé sécurisée activée, timeout 15s)
+    let sentViaApi = false;
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      const mailRes = await fetch("https://formsubmit.co/ajax/e00fc760a2f250c1e93d5faaf1f488f", {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          _subject: `[FXLab Contact] ${subject} — de ${name}`,
+          _replyto: email,
+          Nom: name,
+          Email: email,
+          Sujet: subject,
+          Message: message
+        })
+      });
+      clearTimeout(timer);
+      if (mailRes.ok) sentViaApi = true;
+    } catch {
+      sentViaApi = false;
+    }
+
+    // 3. Repli fiable si en local ou si l'API email ne répond pas : ouvrir le client mail pré-rempli
+    if (!sentViaApi) {
+      const mailSubject = encodeURIComponent(`[FXLab] ${subject} — ${name}`);
+      const mailBody = encodeURIComponent(`De : ${name} (${email})\nSujet : ${subject}\n\n${message}`);
+      window.location.href = `mailto:romanferriere4@gmail.com?subject=${mailSubject}&body=${mailBody}`;
+    }
+
+    document.getElementById('contactForm')?.reset();
+    if (window.showToast) {
+      window.showToast(sentViaApi
+        ? "Email envoyé à romanferriere4@gmail.com ! ✉️"
+        : "Message enregistré ! Votre messagerie s'ouvre vers romanferriere4@gmail.com ✉️");
+    }
+  } catch (err) {
+    alert("Erreur lors de l'envoi du message : " + err.message);
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Envoyer le message ✉️";
+    }
+  }
+};
+
+// ==================== PANEL ADMIN DÉDIÉ (ADMIN UNIQUEMENT) ====================
+window.switchAdminTab = function (tabName, btn) {
+  document.querySelectorAll('#adminTabsBar .profile-yt-tab').forEach(b => b.classList.toggle('active', b === btn));
+  ['post', 'packs', 'articles', 'wiki', 'users'].forEach(t => {
+    const pane = document.getElementById('adminTab-' + t);
+    if (pane) pane.style.display = t === tabName ? 'block' : 'none';
+  });
+};
+
+window.renderAdminPanel = async function () {
+  const currentUser = auth ? auth.currentUser : localService.currentUser;
+  if (!isAdminUser(currentUser)) {
+    if (window.location.hash === '#admin' && window.navigateTo) {
+      window.navigateTo('home');
+    }
+    return;
+  }
+
+  // 1. Tous les packs
+  let allPacks = [];
+  if (db) {
+    try {
+      const snap = await getDocs(collection(db, "packs"));
+      snap.forEach(d => allPacks.push({ id: d.id, ...d.data() }));
+    } catch (e) { console.warn("Admin packs:", e); }
+  }
+  const localPacks = JSON.parse(localStorage.getItem('fxlab_community_packs')) || [];
+  localPacks.forEach(lp => { if (!allPacks.find(p => p.id === lp.id)) allPacks.push(lp); });
+
+  const packsBody = document.getElementById('adminAllPacksBody');
+  const packsCount = document.getElementById('adminPacksCount');
+  if (packsCount) packsCount.textContent = allPacks.length;
+  if (packsBody) {
+    packsBody.innerHTML = allPacks.length === 0
+      ? `<tr><td colspan="5" style="text-align:center; padding:24px; color:var(--muted);">Aucun pack publié.</td></tr>`
+      : allPacks.map(p => `
+        <tr>
+          <td><strong>${p.title}</strong></td>
+          <td>${p.author || 'Créateur'}</td>
+          <td><span class="badge-tag">${p.category}</span></td>
+          <td style="color:#10b981; font-weight:700;">${p.downloads || 0} ⬇️</td>
+          <td><button type="button" class="btn" onclick="handleDeletePack('${p.id}')" style="padding:5px 10px; font-size:0.78rem; color:#ef4444; border-color:rgba(239,68,68,0.3);">🗑️ Supprimer</button></td>
+        </tr>
+      `).join('');
+  }
+
+  // 2. Tous les articles officiels
+  let articles = [];
+  if (db) {
+    try {
+      const snap = await getDocs(query(collection(db, "articles"), orderBy("createdAt", "desc")));
+      snap.forEach(d => articles.push({ id: d.id, ...d.data() }));
+    } catch (e) { console.warn("Admin articles:", e); }
+  }
+  if (articles.length === 0) {
+    articles = JSON.parse(localStorage.getItem('fxlab_articles')) || [];
+  }
+
+  const artBody = document.getElementById('adminAllArticlesBody');
+  const artCount = document.getElementById('adminArticlesCount');
+  if (artCount) artCount.textContent = articles.length;
+  if (artBody) {
+    artBody.innerHTML = articles.length === 0
+      ? `<tr><td colspan="4" style="text-align:center; padding:24px; color:var(--muted);">Aucun article officiel.</td></tr>`
+      : articles.map(a => `
+        <tr>
+          <td><strong>${a.title}</strong></td>
+          <td><span class="badge-tag">${a.badge || 'Annonce'}</span></td>
+          <td>${a.createdAt ? new Date(a.createdAt).toLocaleDateString('fr-FR') : 'Récemment'}</td>
+          <td><button type="button" class="btn" onclick="handleDeleteAdminArticle('${a.id}')" style="padding:5px 10px; font-size:0.78rem; color:#ef4444; border-color:rgba(239,68,68,0.3);">🗑️ Supprimer</button></td>
+        </tr>
+      `).join('');
+  }
+
+  // 3. Toutes les discussions Wiki
+  let discussions = [];
+  if (db) {
+    try {
+      const snap = await getDocs(query(collection(db, "wiki_discussions"), orderBy("createdAt", "desc")));
+      snap.forEach(d => discussions.push({ id: d.id, ...d.data() }));
+    } catch (e) { console.warn("Admin wiki:", e); }
+  }
+  if (discussions.length === 0) {
+    discussions = JSON.parse(localStorage.getItem('fxlab_wiki_discussions')) || [];
+  }
+
+  const wikiBody = document.getElementById('adminAllWikiBody');
+  const wikiCount = document.getElementById('adminWikiCount');
+  if (wikiCount) wikiCount.textContent = discussions.length;
+  if (wikiBody) {
+    wikiBody.innerHTML = discussions.length === 0
+      ? `<tr><td colspan="5" style="text-align:center; padding:24px; color:var(--muted);">Aucune discussion Wiki.</td></tr>`
+      : discussions.map(d => `
+        <tr>
+          <td><strong>${d.title}</strong></td>
+          <td>${d.author || 'Anonyme'}</td>
+          <td><span class="badge-tag">${d.category}</span></td>
+          <td>${(d.replies || []).length}</td>
+          <td><button type="button" class="btn" onclick="handleDeleteAdminWiki('${d.id}')" style="padding:5px 10px; font-size:0.78rem; color:#ef4444; border-color:rgba(239,68,68,0.3);">🗑️ Supprimer</button></td>
+        </tr>
+      `).join('');
+  }
+
+  // 4. Tous les utilisateurs inscrits
+  const allUsers = await loadAllRegisteredUsers(true);
+  const usersBody = document.getElementById('adminAllUsersBody');
+  const usersCount = document.getElementById('adminUsersCount');
+  if (usersCount) usersCount.textContent = allUsers.length;
+  if (usersBody) {
+    usersBody.innerHTML = allUsers.length === 0
+      ? `<tr><td colspan="5" style="text-align:center; padding:24px; color:var(--muted);">Aucun utilisateur inscrit.</td></tr>`
+      : allUsers.map(u => {
+        const isTargetAdmin = isAdminUser(u);
+        let statusHtml = '<span style="color:#10b981;">● Actif</span>';
+        if (u.ipBanned) {
+          statusHtml = '<span style="color:#ef4444; font-weight:700;">🌐 IP Bannie</span>';
+        } else if (u.status === 'banned') {
+          statusHtml = '<span style="color:#ef4444; font-weight:700;">🚫 Banni</span>';
+        } else if (u.status === 'suspended' && u.suspendedUntil && new Date(u.suspendedUntil) > new Date()) {
+          statusHtml = `<span style="color:#f59e0b; font-weight:700;">⏳ Suspendu (${new Date(u.suspendedUntil).toLocaleDateString('fr-FR')})</span>`;
+        }
+        const safeIp = (u.lastIp || '').replace(/'/g, "\\'");
+        const actionsHtml = isTargetAdmin
+          ? `<span style="color:#fbbf24; font-size:0.8rem;">👑 Admin protégé</span>`
+          : `
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn" onclick="adminSuspendUser('${u.uid}')" style="padding:4px 8px; font-size:0.75rem; color:#f59e0b; border-color:rgba(245,158,11,0.35);">⏳ Suspendre</button>
+              <button type="button" class="btn" onclick="adminBanUser('${u.uid}')" style="padding:4px 8px; font-size:0.75rem; color:#ef4444; border-color:rgba(239,68,68,0.35);">🚫 Ban</button>
+              <button type="button" class="btn" onclick="adminBanIpUser('${u.uid}', '${safeIp}')" style="padding:4px 8px; font-size:0.75rem; color:#ef4444; border-color:rgba(239,68,68,0.35);">🌐 Ban IP</button>
+              <button type="button" class="btn" onclick="adminUnbanUser('${u.uid}', '${safeIp}')" style="padding:4px 8px; font-size:0.75rem; color:#10b981; border-color:rgba(16,185,129,0.35);">✅ Réactiver</button>
+            </div>
+          `;
+        return `
+          <tr>
+            <td><strong>${u.displayName || 'Créateur'}</strong></td>
+            <td style="font-size:0.82rem; color:var(--muted);">${u.email || '-'}</td>
+            <td style="font-size:0.8rem; font-family:monospace;">${u.lastIp || 'Inconnue'}</td>
+            <td>${statusHtml}</td>
+            <td>${actionsHtml}</td>
+          </tr>
+        `;
+      }).join('');
+  }
+};
+
+window.adminSuspendUser = async function (uid) {
+  const currentUser = auth ? auth.currentUser : localService.currentUser;
+  if (!isAdminUser(currentUser)) return;
+  const daysStr = prompt("Durée de la suspension temporaire (en jours) :", "7");
+  const days = parseInt(daysStr, 10);
+  if (!days || days <= 0) return;
+
+  const until = new Date();
+  until.setDate(until.getDate() + days);
+  try {
+    if (db) {
+      await setDoc(doc(db, "users", uid), { status: 'suspended', suspendedUntil: until.toISOString(), ipBanned: false }, { merge: true });
+    }
+    if (window.showToast) window.showToast(`Compte suspendu pour ${days} jour(s). ⏳`);
+    renderAdminPanel();
+  } catch (err) {
+    alert("Erreur suspension : " + err.message);
+  }
+};
+
+window.adminBanUser = async function (uid) {
+  const currentUser = auth ? auth.currentUser : localService.currentUser;
+  if (!isAdminUser(currentUser)) return;
+  if (!confirm("Bannir définitivement ce compte ?")) return;
+  try {
+    if (db) {
+      await setDoc(doc(db, "users", uid), { status: 'banned', suspendedUntil: null }, { merge: true });
+    }
+    if (window.showToast) window.showToast("Compte banni ! 🚫");
+    renderAdminPanel();
+  } catch (err) {
+    alert("Erreur ban : " + err.message);
+  }
+};
+
+window.adminBanIpUser = async function (uid, ip) {
+  const currentUser = auth ? auth.currentUser : localService.currentUser;
+  if (!isAdminUser(currentUser)) return;
+  if (!ip) {
+    alert("Aucune adresse IP enregistrée pour cet utilisateur pour le moment. Le compte sera banni.");
+    return adminBanUser(uid);
+  }
+  if (!confirm(`Bannir définitivement l'adresse IP (${ip}) et le compte ?`)) return;
+  try {
+    if (db) {
+      await setDoc(doc(db, "banned_ips", ip.replace(/\./g, '_')), { ip, uid, bannedAt: new Date().toISOString() });
+      await setDoc(doc(db, "users", uid), { status: 'banned', ipBanned: true }, { merge: true });
+    }
+    if (window.showToast) window.showToast(`IP ${ip} et compte bannis ! 🌐`);
+    renderAdminPanel();
+  } catch (err) {
+    alert("Erreur ban IP : " + err.message);
+  }
+};
+
+window.adminUnbanUser = async function (uid, ip) {
+  const currentUser = auth ? auth.currentUser : localService.currentUser;
+  if (!isAdminUser(currentUser)) return;
+  try {
+    if (db) {
+      await setDoc(doc(db, "users", uid), { status: 'active', suspendedUntil: null, ipBanned: false }, { merge: true });
+      if (ip) {
+        await deleteDoc(doc(db, "banned_ips", ip.replace(/\./g, '_'))).catch(() => {});
+      }
+    }
+    if (window.showToast) window.showToast("Compte réactivé ! ✅");
+    renderAdminPanel();
+  } catch (err) {
+    alert("Erreur réactivation : " + err.message);
+  }
+};
+
+window.handleDeleteAdminArticle = async function (articleId) {
+  const currentUser = auth ? auth.currentUser : localService.currentUser;
+  if (!isAdminUser(currentUser)) return;
+  if (!confirm("Supprimer cet article officiel ?")) return;
+  try {
+    if (db) await deleteDoc(doc(db, "articles", articleId));
+    const list = (JSON.parse(localStorage.getItem('fxlab_articles')) || []).filter(a => a.id !== articleId);
+    localStorage.setItem('fxlab_articles', JSON.stringify(list));
+    if (window.showToast) window.showToast("Article supprimé !");
+    loadArticles();
+    renderAdminPanel();
+  } catch (err) {
+    alert("Erreur suppression article : " + err.message);
+  }
+};
+
+window.handleDeleteAdminWiki = async function (discId) {
+  const currentUser = auth ? auth.currentUser : localService.currentUser;
+  if (!isAdminUser(currentUser)) return;
+  if (!confirm("Supprimer cette discussion Wiki ?")) return;
+  try {
+    if (db) await deleteDoc(doc(db, "wiki_discussions", discId));
+    const list = (JSON.parse(localStorage.getItem('fxlab_wiki_discussions')) || []).filter(d => d.id !== discId);
+    localStorage.setItem('fxlab_wiki_discussions', JSON.stringify(list));
+    if (window.showToast) window.showToast("Discussion Wiki supprimée !");
+    loadWikiDiscussions();
+    renderAdminPanel();
+  } catch (err) {
+    alert("Erreur suppression Wiki : " + err.message);
+  }
 };

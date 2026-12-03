@@ -60,7 +60,14 @@
       profile_edit_btn: '⚙️ Modifier mon profil',
       profile_publish_btn: '+ Publier un pack',
       profile_logout_btn: 'Déconnexion',
-      profile_published_heading: 'Packs publiés par ce créateur'
+      profile_published_heading: 'Packs publiés par ce créateur',
+      settings_badge: 'Configuration',
+      settings_title: 'Paramètres du compte',
+      settings_desc: 'Gérez vos informations personnelles, vos préférences de langue et la sécurité de votre compte FXLab.',
+      settings_lang_heading: 'Langue et préférences du site',
+      settings_lang_label: 'Langue de l\'interface et des packs',
+      settings_account_heading: 'Informations personnelles & Profil',
+      settings_save_btn: 'Enregistrer les paramètres 💾'
     },
     en: {
       nav_home: 'Home',
@@ -119,7 +126,14 @@
       profile_edit_btn: '⚙️ Edit my profile',
       profile_publish_btn: '+ Publish a pack',
       profile_logout_btn: 'Sign out',
-      profile_published_heading: 'Packs published by this creator'
+      profile_published_heading: 'Packs published by this creator',
+      settings_badge: 'Configuration',
+      settings_title: 'Account Settings',
+      settings_desc: 'Manage your personal details, language preferences, and FXLab account security.',
+      settings_lang_heading: 'Site Language & Preferences',
+      settings_lang_label: 'Interface and packs language',
+      settings_account_heading: 'Personal Info & Profile',
+      settings_save_btn: 'Save settings 💾'
     },
     es: {
       nav_home: 'Inicio',
@@ -178,7 +192,14 @@
       profile_edit_btn: '⚙️ Editar mi perfil',
       profile_publish_btn: '+ Publicar un pack',
       profile_logout_btn: 'Cerrar sesión',
-      profile_published_heading: 'Packs publicados por este creador'
+      profile_published_heading: 'Packs publicados por este creador',
+      settings_badge: 'Configuración',
+      settings_title: 'Ajustes de la cuenta',
+      settings_desc: 'Gestiona tus datos personales, el idioma del sitio y la seguridad de tu cuenta FXLab.',
+      settings_lang_heading: 'Idioma y preferencias del sitio',
+      settings_lang_label: 'Idioma de la interfaz y de los packs',
+      settings_account_heading: 'Información personal y Perfil',
+      settings_save_btn: 'Guardar ajustes 💾'
     },
     de: {
       nav_home: 'Startseite',
@@ -237,7 +258,14 @@
       profile_edit_btn: '⚙️ Profil bearbeiten',
       profile_publish_btn: '+ Pack veröffentlichen',
       profile_logout_btn: 'Abmelden',
-      profile_published_heading: 'Von diesem Creator veröffentlichte Packs'
+      profile_published_heading: 'Von diesem Creator veröffentlichte Packs',
+      settings_badge: 'Konfiguration',
+      settings_title: 'Kontoeinstellungen',
+      settings_desc: 'Verwalte deine persönlichen Daten, Spracheinstellungen und die Sicherheit deines FXLab-Kontos.',
+      settings_lang_heading: 'Sprache & Website-Einstellungen',
+      settings_lang_label: 'Sprache der Oberfläche und Packs',
+      settings_account_heading: 'Persönliche Daten & Profil',
+      settings_save_btn: 'Einstellungen speichern 💾'
     }
   };
 
@@ -273,6 +301,8 @@
 
     const sel = document.getElementById('siteLangSelect');
     if (sel) sel.value = lang;
+    const settingsSel = document.getElementById('settingsLangSelect');
+    if (settingsSel) settingsSel.value = lang;
     const mobSel = document.getElementById('mobileLangSelect');
     if (mobSel) mobSel.value = lang;
   }

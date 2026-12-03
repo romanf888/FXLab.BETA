@@ -390,7 +390,7 @@
       if (user) {
         const name = user.displayName || user.email || "Créateur";
         const avatar = user.photoURL
-          ? `<img src="${user.photoURL}" class="auth-avatar" alt="${name}">`
+          ? `<img src="${user.photoURL}" referrerpolicy="no-referrer" class="auth-avatar" alt="${name}">`
           : `<span class="auth-avatar">${name.charAt(0).toUpperCase()}</span>`;
         infoEl.innerHTML = `${avatar}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Synchronisé : <strong>${name}</strong></span>`;
         btnEl.style.display = "none";

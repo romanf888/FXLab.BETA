@@ -1,6 +1,6 @@
 (function () {
   // ==================== ROUTEUR SPA ====================
-  const routes = ['home', 'presets', 'news', 'subscriptions', 'wiki', 'about', 'contact', 'auth', 'profile', 'studio'];
+  const routes = ['home', 'presets', 'news', 'subscriptions', 'wiki', 'about', 'contact', 'auth', 'profile', 'studio', 'settings', 'admin'];
 
   function navigateTo(pageId, detailPresetId, targetUid) {
     if (!routes.includes(pageId)) pageId = 'home';
@@ -48,6 +48,16 @@
     // Si on ouvre le wiki
     if (pageId === 'wiki' && window.loadWikiDiscussions) {
       window.loadWikiDiscussions();
+    }
+
+    // Si on ouvre le panel admin
+    if (pageId === 'admin' && window.renderAdminPanel) {
+      window.renderAdminPanel();
+    }
+
+    // Si on ouvre les paramètres du compte
+    if (pageId === 'settings' && window.loadAccountSettings) {
+      window.loadAccountSettings();
     }
 
     // Si on ouvre le studio
@@ -200,8 +210,24 @@
   // Modal de détails
   let presetsData = [];
 
+  function extractPackFileName(preset) {
+    if (!preset) return 'Fichier pack';
+    if (preset.fileName) return preset.fileName;
+    const url = preset.downloadUrl || '';
+    try {
+      const u = new URL(url, window.location.origin);
+      const qName = u.searchParams.get('name');
+      if (qName) return qName;
+      const seg = u.pathname.split('/').filter(Boolean).pop();
+      if (seg) return decodeURIComponent(seg);
+    } catch {}
+    return 'Archive Disbox 2.0';
+  }
+
   function openModal(presetId) {
-    const preset = presetsData.find(p => p.id === presetId);
+    const preset = presetsData.find(p => p.id === presetId)
+      || (window._creatorPacksCache || []).find(p => p.id === presetId)
+      || (window._allCommunityPacks || []).find(p => p.id === presetId);
     if (!preset) return;
     if (window.trackPackView) window.trackPackView(presetId);
 
@@ -225,18 +251,26 @@
                 <strong id="modalAuthor">-</strong>
               </div>
               <div class="modal-info-item">
-                <span>Licence</span>
-                <strong id="modalLicense">-</strong>
+                <span>Nom du fichier</span>
+                <strong id="modalFileName" style="word-break:break-all;">-</strong>
+              </div>
+              <div class="modal-info-item">
+                <span>Publié le</span>
+                <strong id="modalPublishedAt">-</strong>
+              </div>
+              <div class="modal-info-item">
+                <span>Mis à jour le</span>
+                <strong id="modalUpdatedAt">-</strong>
               </div>
               <div class="modal-info-item" style="grid-column: span 2;">
-                <span>Compatibilité</span>
+                <span>Logiciels compatibles</span>
                 <strong id="modalCompat">-</strong>
               </div>
             </div>
             <p id="modalDesc" class="modal-desc"></p>
             <div class="modal-footer">
               <button id="modalDownload" type="button" class="btn-primary">Télécharger le pack</button>
-              <button class="btn" onclick="copyPresetLink('${presetId}')">Partager</button>
+              <button id="modalShare" type="button" class="btn">Partager</button>
             </div>
           </div>
         </div>
@@ -248,16 +282,27 @@
       });
     }
 
+    const loc = window.getLocalizedPackText ? window.getLocalizedPackText(preset) : { title: preset.title, desc: preset.desc };
     document.getElementById('modalImg').src = preset.thumbnail;
-    document.getElementById('modalTitle').textContent = preset.title;
-    document.getElementById('modalCategory').textContent = preset.category.toUpperCase();
-    document.getElementById('modalAuthor').textContent = preset.author || 'FXLab';
-    document.getElementById('modalLicense').textContent = preset.license || 'Gratuit';
-    document.getElementById('modalCompat').textContent = (preset.compatibility || []).join(', ');
-    document.getElementById('modalDesc').textContent = preset.longDesc || preset.desc;
+    document.getElementById('modalTitle').textContent = loc.title;
+    document.getElementById('modalCategory').textContent = (preset.category || 'PACK').toUpperCase();
+    document.getElementById('modalAuthor').textContent = preset.author || 'Créateur FXLab';
+    document.getElementById('modalFileName').textContent = extractPackFileName(preset);
+    document.getElementById('modalPublishedAt').textContent = preset.createdAt
+      ? new Date(preset.createdAt).toLocaleDateString('fr-FR')
+      : 'Récemment';
+    document.getElementById('modalUpdatedAt').textContent = preset.updatedAt
+      ? new Date(preset.updatedAt).toLocaleDateString('fr-FR')
+      : 'Aucune mise à jour';
+    document.getElementById('modalCompat').textContent = (preset.compatibility || ['Tous logiciels']).join(', ');
+    document.getElementById('modalDesc').textContent = preset.longDesc || loc.desc || '';
     const modalDlBtn = document.getElementById('modalDownload');
     if (modalDlBtn) {
       modalDlBtn.onclick = () => requestPackDownload(preset.id, preset.downloadUrl);
+    }
+    const modalShareBtn = document.getElementById('modalShare');
+    if (modalShareBtn) {
+      modalShareBtn.onclick = () => copyPresetLink(preset.id);
     }
 
     overlay.classList.add('open');
@@ -314,15 +359,15 @@
       const dlLabel = window.t ? window.t('btn_download') : 'Télécharger';
 
       return `
-        <article class="card ${p.category}" id="${p.id}">
+        <article class="card ${p.category} clickable-pack" id="${p.id}" onclick="if(!event.target.closest('button,a') && window.openModal) openModal('${p.id}')">
           <div class="thumb">
             <img src="${p.thumbnail}" alt="${loc.title}" loading="lazy">
             ${p.badge ? `<span class="${badgeClass}">${p.badge}</span>` : ''}
             <div class="card-header-actions">
-              <button class="icon-action-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike('${p.id}', this)" title="Favori" aria-label="Favori">
+              <button class="icon-action-btn ${isLiked ? 'liked' : ''}" onclick="event.stopPropagation(); toggleLike('${p.id}', this)" title="Favori" aria-label="Favori">
                 ${isLiked ? '❤️' : '🤍'}
               </button>
-              <button class="icon-action-btn" onclick="copyPresetLink('${p.id}')" title="Copier le lien" aria-label="Partager">
+              <button class="icon-action-btn" onclick="event.stopPropagation(); copyPresetLink('${p.id}')" title="Copier le lien" aria-label="Partager">
                 🔗
               </button>
             </div>
@@ -330,12 +375,13 @@
           <div class="content">
             <h4 class="title" data-pack-title="${p.id}">${loc.title}</h4>
             ${window.renderCreatorRowHtml ? window.renderCreatorRowHtml(p) : `<div class="meta">${p.author ? 'Par ' + p.author : ''}</div>`}
+            ${window.formatPackDatesHtml ? window.formatPackDatesHtml(p) : ''}
             <p class="desc" data-pack-desc="${p.id}">${loc.desc}</p>
             ${previewHtml}
             <div class="compat-badges">${badgesHtml}</div>
             <div class="actions">
-              <button class="btn" onclick="openModal('${p.id}')">${detailsLabel}</button>
-              <button type="button" class="btn-primary" onclick="requestPackDownload('${p.id}', '${(p.downloadUrl || '').replace(/'/g, "\\'")}')">${dlLabel}</button>
+              <button class="btn" onclick="event.stopPropagation(); openModal('${p.id}')">${detailsLabel}</button>
+              <button type="button" class="btn-primary" onclick="event.stopPropagation(); requestPackDownload('${p.id}', '${(p.downloadUrl || '').replace(/'/g, "\\'")}')">${dlLabel}</button>
             </div>
           </div>
         </article>
@@ -539,6 +585,19 @@
     }, 200);
   };
 
+  window.quickPublishCreatorPost = function () {
+    const menu = document.getElementById('createMenu');
+    if (menu) menu.classList.remove('show');
+    navigateTo('profile');
+    setTimeout(() => {
+      const box = document.getElementById('creatorPostBox');
+      if (box) {
+        box.style.display = 'block';
+        box.scrollIntoView({ behavior: 'smooth' });
+      }
+    }, 200);
+  };
+
   window.quickCreateDiscussion = function () {
     const menu = document.getElementById('createMenu');
     if (menu) menu.classList.remove('show');
@@ -555,7 +614,7 @@
   window.quickPublishArticle = function () {
     const menu = document.getElementById('createMenu');
     if (menu) menu.classList.remove('show');
-    navigateTo('news');
+    navigateTo('admin');
     setTimeout(() => {
       const box = document.getElementById('adminPostArticleBox');
       if (box) {
@@ -563,6 +622,12 @@
         box.scrollIntoView({ behavior: 'smooth' });
       }
     }, 200);
+  };
+
+  window.openAdminPanelFromMenu = function () {
+    const menu = document.getElementById('profileMenu');
+    if (menu) menu.classList.remove('show');
+    navigateTo('admin');
   };
 
   // Menu Déroulant Profil (YouTube Style)
@@ -596,10 +661,7 @@
   window.openSettingsFromMenu = function () {
     const menu = document.getElementById('profileMenu');
     if (menu) menu.classList.remove('show');
-    navigateTo('profile');
-    setTimeout(() => {
-      if (window.toggleEditProfile) window.toggleEditProfile();
-    }, 200);
+    navigateTo('settings');
   };
 
   // Bascule Onglets Graphique FXLab Studio

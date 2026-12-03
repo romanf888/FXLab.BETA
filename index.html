@@ -417,29 +417,25 @@
         <a href="#subscriptions" onclick="navigateTo('subscriptions')" data-i18n="nav_subs">Abonnements</a>
         <a href="#wiki" onclick="navigateTo('wiki')" data-i18n="nav_wiki">Wiki Communautaire</a>
         <a href="#about" onclick="navigateTo('about')" data-i18n="nav_about">À propos</a>
-        <a href="#contact" onclick="navigateTo('contact')" class="cta-small" data-i18n="nav_contact">Contact</a>
-        <select id="siteLangSelect" onchange="setSiteLanguage(this.value)" aria-label="Langue du site" style="background:rgba(255,255,255,0.06); color:#fff; border:1px solid var(--card-border); border-radius:8px; padding:5px 8px; font-size:0.82rem; cursor:pointer;">
-          <option value="fr" style="background:#0f1015;">🇫🇷 FR</option>
-          <option value="en" style="background:#0f1015;">🇬🇧 EN</option>
-          <option value="es" style="background:#0f1015;">🇪🇸 ES</option>
-          <option value="de" style="background:#0f1015;">🇩🇪 DE</option>
-        </select>
-        <span id="navAuthSlot"></span>
+        <a href="#contact" onclick="navigateTo('contact')" data-i18n="nav_contact">Contact</a>
       </nav>
 
-      <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false" onclick="toggleMenu()">
-        ☰
-      </button>
+      <div class="nav-right">
+        <span id="navAuthSlot"></span>
+        <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false" onclick="toggleMenu()">
+          ☰
+        </button>
+      </div>
     </div>
 
     <nav id="mobileNav" class="mobile" aria-label="Navigation mobile">
-      <a href="#home" onclick="navigateTo('home')">Accueil</a>
-      <a href="#presets" onclick="navigateTo('presets')">Presets</a>
-      <a href="#news" onclick="navigateTo('news')">Articles et mises à jour</a>
-      <a href="#subscriptions" onclick="navigateTo('subscriptions')">Abonnements</a>
-      <a href="#wiki" onclick="navigateTo('wiki')">Wiki Communautaire</a>
-      <a href="#about" onclick="navigateTo('about')">À propos</a>
-      <a href="#contact" onclick="navigateTo('contact')" class="cta-small" style="display:inline-block; width:max-content">Contact</a>
+      <a href="#home" onclick="navigateTo('home')" data-i18n="nav_home">Accueil</a>
+      <a href="#presets" onclick="navigateTo('presets')" data-i18n="nav_presets">Presets</a>
+      <a href="#news" onclick="navigateTo('news')" data-i18n="nav_news">Articles et mises à jour</a>
+      <a href="#subscriptions" onclick="navigateTo('subscriptions')" data-i18n="nav_subs">Abonnements</a>
+      <a href="#wiki" onclick="navigateTo('wiki')" data-i18n="nav_wiki">Wiki Communautaire</a>
+      <a href="#about" onclick="navigateTo('about')" data-i18n="nav_about">À propos</a>
+      <a href="#contact" onclick="navigateTo('contact')" data-i18n="nav_contact">Contact</a>
       <div id="mobileAuthSlot"></div>
     </nav>
   </header>
@@ -534,34 +530,6 @@
     </section>
 
     <main class="wrap">
-      <!-- Formulaire de publication d'article réservé à l'Admin (roman.ferriere4@gmail.com) -->
-      <div id="adminPostArticleBox" class="publish-box" style="display:none; border-color:#fbbf24;">
-        <h3 style="color:#fbbf24;">👑 Administration — Publier un article officiel</h3>
-        <form id="createArticleForm" onsubmit="handleCreateArticle(event)">
-          <div class="custom-form-grid">
-            <div>
-              <label style="font-size:0.85rem;color:var(--muted)">Titre de l'article *</label>
-              <input type="text" id="artTitle" placeholder="Ex: FXLab passe en version 2.0" required>
-            </div>
-            <div>
-              <label style="font-size:0.85rem;color:var(--muted)">Badge / Tag</label>
-              <input type="text" id="artBadge" placeholder="Ex: Annonce, Nouveauté, Tuto">
-            </div>
-            <div class="full">
-              <label style="font-size:0.85rem;color:var(--muted)">Image d'illustration (Lien URL)</label>
-              <input type="url" id="artImage" placeholder="https://exemple.com/image.jpg (Optionnel)">
-            </div>
-            <div class="full">
-              <label style="font-size:0.85rem;color:var(--muted)">Contenu de l'article *</label>
-              <textarea id="artContent" rows="4" placeholder="Rédigez l'annonce ou le tutoriel..." required></textarea>
-            </div>
-            <div class="full">
-              <button type="submit" class="btn-primary" style="background:#fbbf24;color:#000;">Publier l'article officiel 📢</button>
-            </div>
-          </div>
-        </form>
-      </div>
-
       <div class="article-feed" id="newsGrid">
         <div style="text-align: center; padding: 50px 20px; background: #0c0e12; border-radius: 16px; border: 1px dashed var(--card-border);">
           <p style="font-size: 1.2rem; color: #fff; margin-bottom: 8px;">Aucun article publié pour le moment</p>
@@ -580,6 +548,12 @@
     </section>
 
     <main class="wrap">
+      <!-- Barre de recherche des utilisateurs inscrits -->
+      <div class="creator-search-box" style="max-width:620px; margin: 0 auto 30px; position:relative;">
+        <input id="creatorSearchInput" type="search" placeholder="🔍 Rechercher un créateur sur FXLab..." oninput="handleCreatorSearch(this.value)" onfocus="handleCreatorSearch(this.value)" autocomplete="off" style="width:100%; padding:13px 16px; border-radius:14px; border:1px solid var(--card-border); background:var(--card); color:#fff; font-size:0.95rem; backdrop-filter:blur(16px);">
+        <div id="creatorSearchResults" class="creator-search-results" style="display:none;"></div>
+      </div>
+
       <div class="grid" id="subscriptionsGrid" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));">
         <!-- Rendu dynamique via renderSubscriptionsPage() -->
       </div>
@@ -730,26 +704,41 @@
   <!-- ==================== 6. PAGE CONTACT ==================== -->
   <div id="page-contact" class="page-view">
     <section class="hero">
-      <span class="super">Un projet collaboratif</span>
+      <span class="super">Support & Partenariats</span>
       <h2>Contactez-nous</h2>
-      <p>Une suggestion, un pack que vous souhaitez partager ou un bug à signaler ? Envoyez-nous un mot !</p>
+      <p>Une question, un bug à signaler, une demande de partenariat ou un retour sur FXLab 2.0 ? Envoyez-nous un message directement ci-dessous.</p>
     </section>
 
     <main class="wrap">
-      <form action="mailto:fxlab@example.com" method="post" enctype="text/plain" style="max-width:580px;margin:0 auto;background:#101217;border:1px solid var(--card-border);border-radius:18px;padding:26px;display:flex;flex-direction:column;gap:16px;box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+      <form id="contactForm" onsubmit="handleContactSubmit(event)" style="max-width:600px;margin:0 auto;background:var(--card);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--card-border);border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:16px;box-shadow: 0 12px 35px rgba(0,0,0,0.5);">
         <div style="display:flex;flex-direction:column;gap:6px;">
-          <label for="contact-nom" style="font-size:0.85rem;color:var(--muted);font-weight:600;">Votre nom ou pseudo</label>
-          <input id="contact-nom" type="text" name="nom" placeholder="Ex: Alex" required style="padding:12px 14px;border-radius:10px;border:1px solid var(--card-border);background:#090a0e;color:#fff">
+          <label for="contact-nom" style="font-size:0.85rem;color:var(--muted);font-weight:600;">Votre nom ou pseudo *</label>
+          <input id="contact-nom" type="text" name="nom" placeholder="Ex: RomanFX" required style="padding:12px 14px;border-radius:10px;border:1px solid var(--card-border);background:#090a0e;color:#fff">
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;">
-          <label for="contact-email" style="font-size:0.85rem;color:var(--muted);font-weight:600;">Votre adresse email</label>
-          <input id="contact-email" type="email" name="email" placeholder="nom@exemple.com" required style="padding:12px 14px;border-radius:10px;border:1px solid var(--card-border);background:#090a0e;color:#fff">
+          <label for="contact-email" style="font-size:0.85rem;color:var(--muted);font-weight:600;">Votre adresse email *</label>
+          <input id="contact-email" type="email" name="email" placeholder="votre@email.com" required style="padding:12px 14px;border-radius:10px;border:1px solid var(--card-border);background:#090a0e;color:#fff">
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;">
-          <label for="contact-message" style="font-size:0.85rem;color:var(--muted);font-weight:600;">Votre message</label>
-          <textarea id="contact-message" name="message" rows="5" placeholder="Décrivez votre demande, lien de téléchargement ou suggestion..." required style="padding:12px 14px;border-radius:10px;border:1px solid var(--card-border);background:#090a0e;color:#fff"></textarea>
+          <label for="contact-subject" style="font-size:0.85rem;color:var(--muted);font-weight:600;">Sujet *</label>
+          <select id="contact-subject" required style="padding:12px 14px;border-radius:10px;border:1px solid var(--card-border);background:#090a0e;color:#fff">
+            <option value="Support / Bug">🐛 Signaler un bug ou problème technique</option>
+            <option value="Partenariat">🤝 Demande de partenariat</option>
+            <option value="Suggestion">💡 Suggestion d'amélioration</option>
+            <option value="Autre">💬 Autre demande</option>
+          </select>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label for="contact-message" style="font-size:0.85rem;color:var(--muted);font-weight:600;">Votre message *</label>
+          <textarea id="contact-message" name="message" rows="5" placeholder="Expliquez votre demande en détail..." required style="padding:12px 14px;border-radius:10px;border:1px solid var(--card-border);background:#090a0e;color:#fff"></textarea>
         </div>
         <button type="submit" class="btn-primary" style="margin-top:6px;">Envoyer le message ✉️</button>
+        <div style="font-size:0.78rem; color:var(--muted); text-align:center;">
+          Destinataire : <strong style="color:#fff;">romanferriere4@gmail.com</strong>
+        </div>
+        <div style="font-size:0.8rem; color:var(--muted); text-align:center;">
+          💡 Pour publier un pack, utilisez directement le bouton <strong>+</strong> en haut à droite (via Disbox 2.0), ou posez vos questions techniques sur le <a href="#wiki" onclick="navigateTo('wiki')" style="color:var(--accent); text-decoration:underline;">Wiki Communautaire</a>.
+        </div>
       </form>
 
       <div class="section-head" style="margin-top:50px; justify-content:center;">
@@ -828,26 +817,37 @@
   <!-- ==================== 8. PAGE PROFIL ==================== -->
   <div id="page-profile" class="page-view">
     <main class="wrap">
-      <div class="profile-hero">
-        <div class="profile-avatar-wrapper">
-          <div id="userAvatar" class="profile-avatar">?</div>
-        </div>
-        <div class="profile-details">
-          <h2 id="userName">Chargement du profil...</h2>
-          <p id="userBio" class="profile-bio"></p>
-          <div class="profile-socials" id="userSocials"></div>
-          <div class="profile-stats">
-            <span class="stat-badge"><strong id="userPackCount">0</strong> <span data-i18n="profile_packs_published">pack(s) publié(s)</span></span>
-            <span class="stat-badge"><strong id="userSubCount">0</strong> <span data-i18n="profile_subscribers">abonné(s)</span></span>
-            <span class="stat-badge" id="userRoleBadge">Membre créateur</span>
-            <button id="profileFollowBtn" class="btn-primary" onclick="handleProfileFollowToggle()" style="display:none; padding:4px 14px; font-size:0.85rem;">+ S'abonner</button>
+      <div class="profile-card-shell">
+        <div id="userBanner" class="profile-banner"></div>
+        <div class="profile-hero">
+          <div class="profile-avatar-wrapper">
+            <div id="userAvatar" class="profile-avatar">?</div>
+          </div>
+          <div class="profile-details">
+            <h2 id="userName">Chargement du profil...</h2>
+            <p id="userBio" class="profile-bio"></p>
+            <div class="profile-socials" id="userSocials"></div>
+            <div class="profile-stats">
+              <span class="stat-badge"><strong id="userPackCount">0</strong> <span data-i18n="profile_packs_published">pack(s) publié(s)</span></span>
+              <span class="stat-badge"><strong id="userSubCount">0</strong> <span data-i18n="profile_subscribers">abonné(s)</span></span>
+              <span class="stat-badge" id="userRoleBadge">Membre créateur</span>
+              <button id="profileFollowBtn" class="btn-primary" onclick="handleProfileFollowToggle()" style="display:none; padding:4px 14px; font-size:0.85rem;">+ S'abonner</button>
+            </div>
+          </div>
+          <div class="profile-actions" id="ownerActions" style="display: none;">
+            <button class="btn" onclick="toggleEditProfile()" data-i18n="profile_edit_btn">⚙️ Modifier mon profil</button>
+            <button class="btn-primary" onclick="togglePublishForm()" data-i18n="profile_publish_btn">+ Publier un pack</button>
+            <button class="btn" onclick="handleLogout()" style="color:#ef4444; border-color:rgba(239,68,68,0.3)" data-i18n="profile_logout_btn">Déconnexion</button>
           </div>
         </div>
-        <div class="profile-actions" id="ownerActions" style="display: none;">
-          <button class="btn" onclick="toggleEditProfile()" data-i18n="profile_edit_btn">⚙️ Modifier mon profil</button>
-          <button class="btn-primary" onclick="togglePublishForm()" data-i18n="profile_publish_btn">+ Publier un pack</button>
-          <button class="btn" onclick="handleLogout()" style="color:#ef4444; border-color:rgba(239,68,68,0.3)" data-i18n="profile_logout_btn">Déconnexion</button>
-        </div>
+      </div>
+
+      <!-- Barre d'onglets façon chaîne YouTube -->
+      <div class="profile-yt-tabs" id="profileYtTabs" role="tablist">
+        <button type="button" class="profile-yt-tab active" onclick="switchProfileTab('home', this)">Accueil</button>
+        <button type="button" class="profile-yt-tab" onclick="switchProfileTab('packs', this)">Packs</button>
+        <button type="button" class="profile-yt-tab" onclick="switchProfileTab('wiki', this)">Post Wiki</button>
+        <button type="button" class="profile-yt-tab" onclick="switchProfileTab('articles', this)">Articles</button>
       </div>
 
       <!-- Formulaire d'édition de profil -->
@@ -863,6 +863,11 @@
               <label style="font-size:0.85rem;color:var(--muted)">Photo de profil (URL ou fichier image)</label>
               <input type="url" id="editAvatar" placeholder="https://exemple.com/mon-image.jpg">
               <input type="file" accept="image/*" onchange="handleLocalImageUpload(this, 'editAvatar', 256)" style="margin-top:6px; font-size:0.78rem; padding:6px;">
+            </div>
+            <div class="full">
+              <label style="font-size:0.85rem;color:var(--muted)">Bannière du profil (URL ou fichier image)</label>
+              <input type="url" id="editBanner" placeholder="https://exemple.com/ma-banniere.jpg">
+              <input type="file" accept="image/*" onchange="handleLocalImageUpload(this, 'editBanner', 1200)" style="margin-top:6px; font-size:0.78rem; padding:6px;">
             </div>
             <div>
               <label style="font-size:0.85rem;color:var(--muted)">Lien Chaîne YouTube</label>
@@ -938,13 +943,85 @@
         </form>
       </div>
 
-      <div class="section-head">
-        <h3 id="publishedHeading" data-i18n="profile_published_heading">Packs publiés par ce créateur</h3>
+      <!-- Formulaire de publication d'un article personnel (uniquement visible sur le profil) -->
+      <div id="creatorPostBox" class="publish-box" style="display:none;">
+        <h3>📝 Publier un article / actu sur mon profil</h3>
+        <form id="createCreatorPostForm" onsubmit="handleCreateCreatorPost(event)">
+          <div class="custom-form-grid">
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Titre de l'article *</label>
+              <input type="text" id="creatorPostTitle" placeholder="Ex: Nouveau pack en préparation !" required>
+            </div>
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Tag / Badge</label>
+              <input type="text" id="creatorPostTag" placeholder="Ex: Info, Annonce, Tuto">
+            </div>
+            <div class="full">
+              <label style="font-size:0.85rem;color:var(--muted)">Contenu *</label>
+              <textarea id="creatorPostContent" rows="3" placeholder="Partagez une nouvelle ou une astuce avec vos abonnés..." required></textarea>
+            </div>
+            <div class="full" style="display:flex;gap:12px;">
+              <button type="submit" class="btn-primary">Publier sur mon profil 🚀</button>
+              <button type="button" class="btn" onclick="toggleCreatorPostForm()">Annuler</button>
+            </div>
+          </div>
+        </form>
       </div>
-      
-      <div class="grid" id="userPacksGrid">
-        <div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--muted);">
-          Chargement des packs...
+
+      <!-- Contenu Onglet 1 : Accueil -->
+      <div id="profileTab-home" class="profile-tab-pane">
+        <div class="section-head">
+          <h3>Derniers packs publiés</h3>
+          <button type="button" class="btn" onclick="switchProfileTab('packs', document.querySelectorAll('.profile-yt-tab')[1])">Voir tous les packs</button>
+        </div>
+        <div class="grid" id="profileHomePacksGrid"></div>
+
+        <div class="section-head" style="margin-top:34px;">
+          <h3>Derniers articles du profil</h3>
+          <button type="button" class="btn" onclick="switchProfileTab('articles', document.querySelectorAll('.profile-yt-tab')[3])">Voir tous les articles</button>
+        </div>
+        <div class="article-feed" id="profileHomeArticlesGrid"></div>
+
+        <div class="section-head" style="margin-top:34px;">
+          <h3>Derniers posts Wiki</h3>
+          <button type="button" class="btn" onclick="switchProfileTab('wiki', document.querySelectorAll('.profile-yt-tab')[2])">Voir tous les posts Wiki</button>
+        </div>
+        <div id="profileHomeWikiGrid"></div>
+      </div>
+
+      <!-- Contenu Onglet 2 : Packs -->
+      <div id="profileTab-packs" class="profile-tab-pane" style="display:none;">
+        <div class="section-head" style="flex-wrap:wrap; gap:12px;">
+          <h3 id="publishedHeading" data-i18n="profile_published_heading">Packs publiés par ce créateur</h3>
+          <div class="profile-sort-tabs" id="profileSortTabs" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="filter-btn active" onclick="setProfilePackSort('recent', this)">🕒 Derniers ajoutés</button>
+            <button type="button" class="filter-btn" onclick="setProfilePackSort('name', this)">🔤 Par nom</button>
+            <button type="button" class="filter-btn" onclick="setProfilePackSort('category', this)">🗂️ Par catégories</button>
+          </div>
+        </div>
+        
+        <div class="grid" id="userPacksGrid">
+          <div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--muted);">
+            Chargement des packs...
+          </div>
+        </div>
+      </div>
+
+      <!-- Contenu Onglet 3 : Post Wiki -->
+      <div id="profileTab-wiki" class="profile-tab-pane" style="display:none;">
+        <div class="section-head">
+          <h3>💬 Discussions Wiki du créateur</h3>
+        </div>
+        <div id="creatorWikiList"></div>
+      </div>
+
+      <!-- Contenu Onglet 4 : Articles -->
+      <div id="profileTab-articles" class="profile-tab-pane" style="display:none;">
+        <div id="creatorPostsSection">
+          <div class="section-head">
+            <h3>📝 Articles & Actus du créateur</h3>
+          </div>
+          <div class="article-feed" id="creatorPostsList"></div>
         </div>
       </div>
     </main>
@@ -1104,6 +1181,239 @@
                   </td>
                 </tr>
               </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 10. PAGE PARAMÈTRES DU COMPTE ==================== -->
+  <div id="page-settings" class="page-view">
+    <section class="hero" style="padding-bottom: 16px;">
+      <span class="super" data-i18n="settings_badge">Configuration</span>
+      <h2 data-i18n="settings_title">Paramètres du compte</h2>
+      <p data-i18n="settings_desc">Gérez vos informations personnelles, vos préférences de langue et la sécurité de votre compte FXLab.</p>
+    </section>
+
+    <main class="wrap" style="max-width: 860px;">
+      <!-- Préférences & Langue -->
+      <div class="publish-box" style="display:block; margin-bottom:24px;">
+        <h3 style="margin-top:0; display:flex; align-items:center; gap:8px;">
+          <span>🌐</span> <span data-i18n="settings_lang_heading">Langue et préférences du site</span>
+        </h3>
+        <div class="custom-form-grid">
+          <div class="full">
+            <label for="settingsLangSelect" style="font-size:0.85rem;color:var(--muted)" data-i18n="settings_lang_label">Langue de l'interface et des packs</label>
+            <select id="settingsLangSelect" onchange="setSiteLanguage(this.value)">
+              <option value="fr">🇫🇷 Français</option>
+              <option value="en">🇬🇧 English</option>
+              <option value="es">🇪🇸 Español</option>
+              <option value="de">🇩🇪 Deutsch</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Informations personnelles & Compte -->
+      <div class="publish-box" style="display:block; margin-bottom:24px;">
+        <h3 style="margin-top:0; display:flex; align-items:center; gap:8px;">
+          <span>👤</span> <span data-i18n="settings_account_heading">Informations personnelles & Profil</span>
+        </h3>
+        <form id="accountSettingsForm" onsubmit="handleSaveAccountSettings(event)">
+          <div class="custom-form-grid">
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Pseudo / Nom d'artiste *</label>
+              <input type="text" id="setPseudo" placeholder="Ex: RomanFX" required>
+            </div>
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Adresse email</label>
+              <input type="email" id="setEmail" placeholder="votre@email.com">
+            </div>
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Prénom</label>
+              <input type="text" id="setFirstName" placeholder="Votre prénom">
+            </div>
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Nom</label>
+              <input type="text" id="setLastName" placeholder="Votre nom">
+            </div>
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Numéro de téléphone</label>
+              <input type="tel" id="setPhone" placeholder="Ex: +33 6 12 34 56 78">
+            </div>
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Photo de profil (URL ou fichier image)</label>
+              <input type="url" id="setAvatar" placeholder="https://exemple.com/mon-image.jpg">
+              <input type="file" accept="image/*" onchange="handleLocalImageUpload(this, 'setAvatar', 256)" style="margin-top:6px; font-size:0.78rem; padding:6px;">
+            </div>
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Lien Chaîne YouTube</label>
+              <input type="url" id="setYoutube" placeholder="https://youtube.com/@votrechaine">
+            </div>
+            <div>
+              <label style="font-size:0.85rem;color:var(--muted)">Pseudo Discord</label>
+              <input type="text" id="setDiscord" placeholder="Ex: monpseudo#0001">
+            </div>
+            <div class="full">
+              <label style="font-size:0.85rem;color:var(--muted)">Biographie / Présentation</label>
+              <textarea id="setBio" rows="3" placeholder="Parlez de vos logiciels préférés, de votre style de montage..."></textarea>
+            </div>
+            <div class="full" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+              <button type="submit" class="btn-primary" data-i18n="settings_save_btn">Enregistrer les paramètres 💾</button>
+              <button type="button" class="btn" onclick="navigateTo('profile')">Voir mon profil</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Statut & Déconnexion -->
+      <div class="publish-box" style="display:block;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <h4 style="margin:0 0 4px; color:#fff;">Statut du compte</h4>
+            <span class="stat-badge" id="settingsRoleBadge">Membre créateur</span>
+          </div>
+          <button type="button" class="btn" onclick="handleLogout()" style="color:#ef4444; border-color:rgba(239,68,68,0.35);">🚪 Se déconnecter</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 11. PAGE PANEL ADMIN (ADMIN UNIQUEMENT) ==================== -->
+  <div id="page-admin" class="page-view">
+    <section class="hero" style="padding-bottom: 16px;">
+      <span class="super" style="border-color:#fbbf24; color:#fbbf24; background:rgba(251,191,36,0.1);">👑 Espace Administrateur</span>
+      <h2>Panel d'Administration</h2>
+      <p>Publiez les articles officiels et gérez tous les packs, articles et discussions Wiki du site.</p>
+    </section>
+
+    <main class="wrap">
+      <!-- Barre d'onglets du Panel Admin -->
+      <div class="profile-yt-tabs" id="adminTabsBar" role="tablist" style="margin-bottom:24px;">
+        <button type="button" class="profile-yt-tab active" onclick="switchAdminTab('post', this)">📢 Publier un article</button>
+        <button type="button" class="profile-yt-tab" onclick="switchAdminTab('packs', this)">📦 Packs (<span id="adminPacksCount">0</span>)</button>
+        <button type="button" class="profile-yt-tab" onclick="switchAdminTab('articles', this)">📰 Articles (<span id="adminArticlesCount">0</span>)</button>
+        <button type="button" class="profile-yt-tab" onclick="switchAdminTab('wiki', this)">💬 Wiki (<span id="adminWikiCount">0</span>)</button>
+        <button type="button" class="profile-yt-tab" onclick="switchAdminTab('users', this)">👥 Utilisateurs (<span id="adminUsersCount">0</span>)</button>
+      </div>
+
+      <!-- Onglet 1 : Publier un article officiel -->
+      <div id="adminTab-post" class="admin-tab-pane">
+        <div id="adminPostArticleBox" class="publish-box" style="display:block; border-color:#fbbf24;">
+          <h3 style="color:#fbbf24;">📢 Publier un article officiel</h3>
+          <form id="createArticleForm" onsubmit="handleCreateArticle(event)">
+            <div class="custom-form-grid">
+              <div>
+                <label style="font-size:0.85rem;color:var(--muted)">Titre de l'article *</label>
+                <input type="text" id="artTitle" placeholder="Ex: FXLab passe en version 2.0" required>
+              </div>
+              <div>
+                <label style="font-size:0.85rem;color:var(--muted)">Badge / Tag</label>
+                <input type="text" id="artBadge" placeholder="Ex: Annonce, Nouveauté, Tuto">
+              </div>
+              <div class="full">
+                <label style="font-size:0.85rem;color:var(--muted)">Image d'illustration (Lien URL)</label>
+                <input type="url" id="artImage" placeholder="https://exemple.com/image.jpg (Optionnel)">
+              </div>
+              <div class="full">
+                <label style="font-size:0.85rem;color:var(--muted)">Contenu de l'article *</label>
+                <textarea id="artContent" rows="4" placeholder="Rédigez l'annonce ou le tutoriel..." required></textarea>
+              </div>
+              <div class="full">
+                <button type="submit" class="btn-primary" style="background:#fbbf24;color:#000;">Publier l'article officiel 📢</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Onglet 2 : Tous les packs -->
+      <div id="adminTab-packs" class="admin-tab-pane" style="display:none;">
+        <div class="studio-chart-card" style="padding:0; overflow:hidden;">
+          <div style="padding:18px 22px; border-bottom:1px solid var(--card-border);">
+            <h4 style="margin:0; font-size:1.15rem;">📦 Tous les packs publiés</h4>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="studio-table" style="border:none; border-radius:0;">
+              <thead>
+                <tr>
+                  <th>Pack</th>
+                  <th>Auteur</th>
+                  <th>Catégorie</th>
+                  <th>Téléchargements</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminAllPacksBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Onglet 3 : Tous les articles officiels -->
+      <div id="adminTab-articles" class="admin-tab-pane" style="display:none;">
+        <div class="studio-chart-card" style="padding:0; overflow:hidden;">
+          <div style="padding:18px 22px; border-bottom:1px solid var(--card-border);">
+            <h4 style="margin:0; font-size:1.15rem;">📰 Tous les articles officiels</h4>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="studio-table" style="border:none; border-radius:0;">
+              <thead>
+                <tr>
+                  <th>Titre</th>
+                  <th>Badge</th>
+                  <th>Date</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminAllArticlesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Onglet 4 : Toutes les discussions Wiki -->
+      <div id="adminTab-wiki" class="admin-tab-pane" style="display:none;">
+        <div class="studio-chart-card" style="padding:0; overflow:hidden;">
+          <div style="padding:18px 22px; border-bottom:1px solid var(--card-border);">
+            <h4 style="margin:0; font-size:1.15rem;">💬 Toutes les discussions Wiki</h4>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="studio-table" style="border:none; border-radius:0;">
+              <thead>
+                <tr>
+                  <th>Sujet</th>
+                  <th>Auteur</th>
+                  <th>Catégorie</th>
+                  <th>Réponses</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminAllWikiBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Onglet 5 : Tous les utilisateurs inscrits -->
+      <div id="adminTab-users" class="admin-tab-pane" style="display:none;">
+        <div class="studio-chart-card" style="padding:0; overflow:hidden;">
+          <div style="padding:18px 22px; border-bottom:1px solid var(--card-border);">
+            <h4 style="margin:0; font-size:1.15rem;">👥 Utilisateurs inscrits & Modération</h4>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="studio-table" style="border:none; border-radius:0;">
+              <thead>
+                <tr>
+                  <th>Utilisateur</th>
+                  <th>Email</th>
+                  <th>Dernière IP</th>
+                  <th>Statut</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminAllUsersBody"></tbody>
             </table>
           </div>
         </div>

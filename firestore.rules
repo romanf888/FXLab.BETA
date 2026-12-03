@@ -20,7 +20,7 @@ service cloud.firestore {
       allow update: if isSignedIn() && (
         request.auth.uid == userId ||
         isAdmin() ||
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['subscribersCount'])
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['subscribers', 'subscribersCount'])
       );
       allow delete: if isAdmin();
     }
